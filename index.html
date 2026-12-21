@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="preload" href="scroll.bin" as="fetch" crossorigin><link rel="preload" href="cap.png" as="image" crossorigin><meta name="description" content="Carbon Memory — niezależne badania nad odczytywaniem zwęglonych papirusów z Herkulanum."><title>Carbon Memory — Herkulanum</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="museum.css"></head>
+<body>
+<svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="logo" viewBox="0 0 42 42"><g fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M37 10A19 19 0 1 0 39 27M32 14a13 13 0 1 0 1 12M26 17a6.7 6.7 0 1 0 1 9"/></g></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+</defs></svg>
+<header><a class="brand" href="#"><svg><use href="#logo"/></svg>Carbon Memory</a>
+<nav><a href="#project">Project</a><a href="#history">History</a><a href="#tour">Scroll to letter</a><a href="#research">Research</a><a href="#lab">Interactive lab</a><a href="#maps">Maps</a></nav>
+<div class="right"><button id="lang">EN / PL</button><a class="contact" href="#contact">Contact <svg class="up"><use href="#arrow"/></svg></a><button id="menu" aria-label="Menu">☰</button></div></header>
+<main><div id="journey"><section id="home">
+<div class="intro"><small><b></b> Independent research · Herculaneum</small>
+<h1>Carbon<br>Memory<span>.</span></h1>
+<p>We study the ancient scrolls of Herculaneum to recover writing hidden inside them without opening the fragile originals.</p>
+<div class="actions"><a class="pill" href="#tour">From scroll to letter <svg><use href="#arrow"/></svg></a><a href="#research">Our research <svg class="down"><use href="#arrow"/></svg></a></div></div>
+<div class="figure"><div class="space" id="viewer" role="img" aria-label="PHerc. Paris 4 · Scroll 1A"></div>
+<div class="caption"><small>PHerc. Paris 4 / CT · 1A</small><div class="spin"><svg viewBox="0 0 24 24"><path d="M7 8C-5 12 6 18 17 15S21 7 11 7m3-3-3 3 3 3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Drag to rotate</div><button id="pause" aria-label="Pause">Ⅱ</button><button id="reset" aria-label="Reset">↺</button></div></div>
+<a class="scroll" href="#project"><svg class="down"><use href="#arrow"/></svg>About the project</a>
+</section>
+</div><section id="project" class="block"><div><small><b></b> About Carbon Memory</small>
+<h2>How can we read carbonized scrolls?</h2>
+<p>Carbon Memory is an independent research project based in Poland. We combine X-ray tomography, 3D reconstruction and artificial intelligence to study ancient papyrus scrolls.</p>
+<p>One question guides our work. How much can we learn from a few surviving strokes? Machine learning helps us spot faint patterns among thousands of fibers. We test whether the papyrus itself could have produced the same marks.</p>
+<p>A clue can be worth following even if it is too faint to read. We distinguish what the scan shows from what we think the writing might say.</p></div>
+<div class="loop"><img id="example" alt=""><div id="step" aria-live="polite"></div><button id="next">Another challenge →</button></div></section>
+<section id="research" class="block"><small><b></b> Research</small>
+<h2>Why is it so hard<br>to see the letters?</h2>
+<div class="cols">
+<article><div class="tile"><canvas id="raw"></canvas></div><h3>01 &nbsp; Black on black</h3><p>Ancient ink contained carbon. The eruption turned the papyrus to carbon too. The scan reveals the layers, but the writing almost blends into the background.</p></article>
+<article><div class="tile"><canvas id="paths"></canvas></div><h3>02 &nbsp; Two pages in one</h3><p>The colored lines show where the layers may run. If we confuse two layers, pieces of different lines of writing can end up on one digital page.</p></article>
+<article><div class="tile"><canvas id="detail"></canvas></div><h3>03 &nbsp; Crack or letter?</h3><p>Look closely and you will see many tiny lines. A pen, a crack or a papyrus fiber can leave a similar mark. How can we tell them apart when only a sliver of a letter survives?</p></article>
+</div></section>
+<section id="lab" class="block"><small><b></b> Lab · PHerc. Paris 1 / fr. 34</small><h2>What does virtual unwrapping look like?</h2>
+<div class="labgrid"><div id="labview" class="space"></div><aside>
+<h3>From a folded sheet to a flat page</h3><p>This simplified model shows six layers of papyrus. On screen we can separate them and flatten one layer like a crumpled page. Pieces of the same line of writing, hidden in different folds, may then appear side by side.</p>
+<select id="layer" aria-label="Layer"><option value="0">L0</option><option value="1">L1</option><option value="2">L2</option><option value="3">L3</option><option value="4">L4</option><option value="5">L5</option></select><label>Flatten <output>0%</output><input type="range" min="0" max="100" value="0"></label>
+<label>Layer spacing <output>52%</output><input type="range" min="0" max="100" value="52"></label>
+<label>Cross section <output>100%</output><input type="range" min="3" max="100" value="100"></label>
+<button id="restart">Reset view ↺</button><p class="note">We reconstructed the shape and texture from CT scans. The motion and spacing illustrate the idea. The original remains untouched.</p></aside></div></section>
+<section class="block" id="about"><small><b></b> Research so far</small><div class="cols two"><div><h2>What we know so far</h2><p>We identified where a digital reconstruction is most likely to jump between layers on one fragment. We also corrected an image alignment problem in two test cases. We have yet to independently confirm a new reading of our own.</p></div>
+<div><h3>What we shared</h3><p>We published Surface Origin with a reproducible example and submitted it to the Vesuvius Challenge. If you study similar scans or ancient handwriting, we would be glad to compare observations.</p><a href="https://github.com/AmfixXx/vesuvius-surface-origin" target="_blank" rel="noopener">View on GitHub ↗</a></div></div></section>
+<details class="credits"><summary><span class="pl">Źródła i prawa do materiałów</span><span class="en">Sources and credits</span></summary>
+<p><span class="pl">Projekt niekomercyjny. Modele poglądowe, uproszczone przekroje i mapy opracowaliśmy na podstawie poniższych źródeł. Zmieniliśmy skalę, kontrast, kadrowanie i kolory, dodaliśmy obrysy oraz animacje. Autorzy danych nie firmują naszych wniosków.</span><span class="en">Noncommercial project. We prepared simplified models, slice illustrations and maps from the sources below. Changes include rescaling, contrast, crops, colors, contours and animation. No endorsement is implied.</span></p>
+<p>PHerc. Paris 4 &amp; PHerc. Paris 1 fr. 34 · Institut de France. EduceLab-Scrolls © EduceLab / University of Kentucky. Parsons, S., Parker, C. S., Chapman, C., Hayashida, M., &amp; Seales, W. B. (2023). <a href="https://doi.org/10.48550/arXiv.2304.02084">EduceLab-Scrolls: Verifiable Recovery of Text from Herculaneum Papyri using X-ray CT.</a> <a href="https://dl.ash2txt.org/LICENSE.txt">EduceLab data license</a>.</p>
+<p>Giorgio Angelotti et al. (2026). <a href="https://github.com/ScrollPrize/open-data#citation">Vesuvius Challenge – CT Scans of Herculaneum Papyri</a>. PHerc. 1447, 211, 139. <a href="https://scrollprize.org/firstletters">First Letters</a> · Luke Farritor, Casey Handmer &amp; Vesuvius Challenge. <a href="https://scrollprize.org/grandprize">Grand Prize</a> · Vesuvius Challenge. <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> unless otherwise credited. <a href="https://github.com/AmfixXx/vesuvius-surface-origin/blob/main/SOURCES.md">Surface Origin · credits &amp; prior work</a>.</p>
+<p>Herculaneum · Diego Delso, <a href="https://delso.photo">delso.photo</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. <a href="LICENSE-three.txt">Three.js</a> · <a href="LICENSE-manrope.txt">Manrope</a></p></details><footer id="contact"><small><b></b> Carbon Memory</small><h2>Contact<span>.</span></h2><a href="mailto:research@carbonmemory.pl">research@carbonmemory.pl ↗</a><a href="#">↑</a></footer>
+</main><script type="module" src="app.js"></script></body></html>
+
+
