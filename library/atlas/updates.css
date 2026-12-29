@@ -1,0 +1,49 @@
+.vc-updates{padding:9px 0 24px}
+.vc-updates>.kicker{margin-bottom:10px}
+.vc-updates .vu-layout{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr);grid-template-areas:"feed side";gap:clamp(26px,5vw,86px);align-items:start}
+.vc-updates .vu-feed{grid-area:feed;min-width:0}
+.vc-updates .vu-aside{grid-area:side;overflow-wrap:anywhere;min-width:0;background:#eeebe2;border-block:1px solid var(--line);padding:clamp(20px,2.4vw,36px)}
+.vc-updates h2{font-size:clamp(25px,2.2vw,33px)}
+.vc-updates .vu-count{font:14px var(--mono);letter-spacing:0;color:var(--sub)}
+.vc-updates .vu-filters{display:flex;flex-wrap:wrap;gap:6px;margin:17px 0 16px}
+.vc-updates .vu-filters button{min-height:37px;padding:7px 13px;font-size:14px;border:1px solid var(--line);border-radius:24px}
+.vc-updates .vu-filters button[aria-pressed=true]{color:var(--paper);border-color:var(--dark);background:var(--dark)}
+.vc-updates .vu-list,.vc-updates .vu-changes{list-style:none;padding:0;margin:0}
+.vc-updates .vu-item{display:flex;gap:16px;justify-content:space-between;align-items:center;padding:20px 0;border-top:1px solid var(--line)}
+.vc-updates .vu-item:last-child{border-bottom:1px solid var(--line)}
+.vc-updates .vu-story{min-width:0}
+.vc-updates .vu-meta{display:flex;gap:9px;align-items:baseline;color:var(--sub);font:13px var(--mono);flex-wrap:wrap}
+.vc-updates .vu-meta span{color:var(--accent);font:600 13px 'Segoe UI',Arial,sans-serif}
+.vc-updates h3{margin:8px 0 2px;font-size:clamp(21px,1.8vw,27px);line-height:1.2;text-wrap:pretty}
+.vc-updates .vu-objects{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:8px}
+.vc-updates .vu-objects a{color:var(--accent);font-weight:550;font-size:13px}
+.vc-updates .vu-image{width:min(25%,158px);flex:none;border-radius:6px;overflow:hidden;background:var(--dark)}
+.vc-updates .vu-image img{display:block;width:100%;aspect-ratio:1.53;object-fit:contain}
+.vc-updates .vu-image:hover img{opacity:.83}
+.vc-updates .vu-baseline,.vc-updates .vu-stamp{color:#625e54;font-size:13px;margin-top:8px}
+.vc-updates .vu-status{font-size:17px;font-weight:600;line-height:1.3;margin-top:22px}
+.vc-updates .vu-notices{font-size:14px}
+.vc-updates .vu-notices>p{margin-top:12px}
+.vc-updates .vu-warn{color:#833f1e}
+.vc-updates .vu-aside>.btn{margin-top:18px}
+.vc-updates .vu-aside>.btn:disabled{opacity:.6;cursor:progress}
+.vc-updates .vu-help{margin-top:20px;border-top:1px solid #d5cfc0;padding-top:14px;font-size:14px}
+.vc-updates .vu-help summary{cursor:pointer;font-weight:550}
+.vc-updates .vu-help p{margin-top:10px}
+.vc-updates .vu-help a{display:inline-block;margin:12px 14px 0 0;color:var(--accent);font-weight:550}
+.vc-updates .vu-changes li{margin-top:12px;padding-top:13px;border-top:1px solid #d5cfc0}
+.vc-updates .vu-changes a{display:block;color:var(--accent);font-weight:600;margin:2px 0}
+.vc-updates .vu-changes code{font:13px var(--mono)}
+.vc-updates a:hover{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:850px){
+  .vc-updates .vu-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"side" "feed"}
+  .vc-updates .vu-aside{padding:18px 20px}
+  .vc-updates .vu-baseline,.vc-updates .vu-stamp{margin-top:5px}
+  .vc-updates .vu-status,.vc-updates .vu-aside>.btn,.vc-updates .vu-help{margin-top:12px}
+}
+@media(max-width:540px){
+  .vc-updates .vu-item{gap:12px;align-items:flex-start}
+  .vc-updates .vu-filters button{padding:6px 10px;font-size:13px}
+  .vc-updates .vu-image{width:24%;margin-top:3px}
+  .vc-updates .vu-image img{aspect-ratio:1}
+}

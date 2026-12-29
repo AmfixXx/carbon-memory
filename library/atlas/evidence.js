@@ -1,0 +1,210 @@
+import {slices} from './slices.js';
+const dateFromId=id=>id.slice(0,4)+'-'+id.slice(4,6)+'-'+id.slice(6,8);
+const chip=(v,k)=>'<div><strong>'+v+'</strong><span>'+k+'</span></div>';
+const jump=(ctx,view,id,text)=>'<a class="btn" href="'+ctx.go(view,id)+'">'+text+' ↗</a>';
+const msg=s=>'<div class="fact">'+s+'</div>';
+function datesTo(ctx,d){return ctx.events.filter(e=>e[1]===d.id&&e[0]<=ctx.date)}
+export function mountTime(root,ctx){
+ const {t,date,today,card,cards,events,dateText,go,source,esc,setDate,csv}=ctx;
+ const historyURL='https://scrollprize.substack.com/p/state-of-segmentation-and-rendering';
+ const manual=[['PHercParis4',1200,' ≈5%'],['PHercParis3',50,''],['PHerc0332',2,''],['PHerc1667',700,' ≈75%']].map(([id,a,p])=>['2024-06-03',id,t('Ręczna segmentacja','Manual segmentation')+' · '+a+' cm²'+p,null,historyURL]);
+ const near=[...events,...manual].filter(e=>!card||card.id===e[1]).sort((a,b)=>b[0].localeCompare(a[0]));
+ const rows=near.filter(e=>e[0]<=date);
+ const future=near.filter(e=>e[0]>date).at(-1);
+ const earlier=rows.find(e=>e[0]<date);
+ const objects=new Set(rows.map(e=>e[1]));
+ const mapping=new Map(cards.map(d=>[d.id,d]));
+ const progress=id=>{
+  if(id==='PHerc1667'&&date>='2024-06-03'&&date<'2026-06-25')return '≈75% · 2024';
+  if(id==='PHerc1667'&&date>='2026-06-25')return '100% · '+t('ocalały rdzeń','surviving core');
+  if(id==='PHerc0172'&&date>='2026-01-13')return '≈70%';
+  if(id==='PHerc0139'&&date===today)return '≈20%';
+  if(id==='PHercParis4'&&date>='2024-02-05'&&date<'2026-06-25')return '≈5% · 2024';
+  return '—';
+ };
+ const summary=(day,d,title)=>{
+  if(day==='2024-06-03')return t('Stan z czerwca 2024 r. Ówczesne oszacowanie powierzchni nie musi być porównywalne z nowszymi pomiarami.','June 2024 report. The area estimate may not be comparable with later measurements.');
+  if(day==='2025-05-05')return t('Filodemos · O wadach. W chwili ogłoszenia numer księgi był niepewny.','Philodemus · On Vices. The book number was still uncertain at this announcement.');
+  if(day==='2024-02-05')return t('Pierwsze 15 kolumn, wówczas ok. 5% zwoju.','The first 15 columns, about 5% of the scroll at that time.');
+  if(day==='2023-10-12')return t('Luke Farritor zidentyfikował słowo związane z purpurą.','Luke Farritor identified a word for purple.');
+  if(day==='2026-01-13')return t('Dolna część zwoju · około 7 m długości z przerwami.','Lower section of the roll · about 7 m long with gaps.');
+  if(d.id==='PHercParis4')return t('Atrament wyraźnie widoczny w nowym skanie.','Ink directly visible in a new scan.');
+  return day<'2026-10-01'?d.title:d.by;
+ };
+ root.innerHTML=`<div class="ax-header"><h2>${t('Co już wtedy ogłoszono?','What had been announced?')}</h2><button class="btn" data-export>CSV ↓</button></div>
+ <p class="ax-note">${t('Zestawienie obejmuje 21 wpisów, w tym 4 pomiary z czerwca 2024 r. Suwak odcina późniejsze ogłoszenia. Daty w identyfikatorach skanów nie oznaczają dat udostępnienia. Odsetki dotyczą rozwinięcia, kreska oznacza brak oszacowania.','This timeline covers 21 entries, including four measurements from June 2024. The slider hides later announcements. Scan IDs do not establish release dates. Percentages refer to virtual unwrapping. A dash means no estimate.')}</p>
+ <div class="ax-counters">${chip(rows.length,t('Ogłoszone wydarzenia','Published events'))+chip(objects.size,t('Obiekty z wpisem','Objects with events'))+chip(rows.length?dateText(rows[0][0]):'—',t('Ostatni wpis','Last event'))}</div>
+ <div class="inline">${earlier?'<button class="btn" data-when="'+earlier[0]+'">← '+t('Wcześniejszy wpis','Earlier event')+'</button>':''}
+ ${future?'<button class="btn" data-when="'+future[0]+'">'+t('Kolejny wpis','Next event')+' →</button>':''}
+ ${card?jump(ctx,'time','all',t('Cała historia','Full timeline')):''}</div>
+ <div class="ax-line">${rows.map(([day,id,title,f,url])=>{
+   const d=mapping.get(id);
+   return '<article><time>'+dateText(day)+'</time><div><a href="'+go('time',id)+'"><b>'+d.label+'</b></a><h3>'+esc(title)+'</h3><span>'+esc(summary(day,d,title))+'</span></div><div class="ax-actions">'+source(url,t('Publikacja','Source'))+(f?'<a class="link" href="'+go('ink',id)+'">'+t('Atrament','Ink map')+' ↗</a>':'')+'</div></article>'
+ }).join('')||msg(t('Brak wpisów do wybranej daty. Nie rozstrzyga to o braku badań.','No events by this date. Work may still have taken place.'))}</div>
+ ${objects.size?'<h3>'+t('Znane wtedy oszacowania','Unwrapping estimates at the selected date')+'</h3><div class="ax-strip">'+[...objects].map(id=>'<a href="'+go('gaps',id)+'">'+mapping.get(id).label+' · <b>'+progress(id)+'</b></a>').join('')+'</div>':''}`;
+ for(const b of root.querySelectorAll('[data-when]'))b.onclick=()=>setDate(b.dataset.when);
+ root.querySelector('[data-export]').onclick=()=>csv('timeline-'+date+'.csv',[['as_of','publication','object','event','source'],...rows.map(([day,id,a,f,u])=>[date,day,id,a,u])]);
+}
+export function mountScans(root,ctx){
+ const {t,en,esc,card:d,date,dateText,source,setDate,sub,setSub,csv,cards,go}=ctx;
+ const scans=d.scans.filter(s=>dateFromId(s[0])<=date).sort((a,b)=>a[0].localeCompare(b[0]));
+ const n=v=>Number(v).toLocaleString(en?'en-GB':'pl-PL',{maximumFractionDigits:3});
+ const preview=s=>date===ctx.today?slices[d.id+'-'+s[0]]:null;
+ const label=s=>(preview(s)?'▧ ':'')+dateText(dateFromId(s[0]))+' · '+(s[1]?n(s[1])+' µm':'—')+' · '+s[0].slice(8);
+ const more=cards.filter(x=>x.scans.filter(s=>dateFromId(s[0])<=date).length>1);
+ const note=t('Daty odczytano z identyfikatorów pomiaru VC. To techniczna historia skanowania, niezależna od dat publikacji. Jeden obiekt może mieć kilka pomiarów z tego samego dnia.','Dates come from VC scan identifiers. This technical acquisition history is separate from release dates. One object can have several scans on the same day.');
+ root.innerHTML='<div class="ax-header"><h2>'+t('Porównaj skanowania','Compare scans')+'</h2>'+source(d.links[0][1],'VC · '+d.label)+'</div><p class="ax-note">'+note+'</p><div class="ax-scans"></div><div class="ax-smalltitle">'+t('Obiekty z wieloma pomiarami','Objects with multiple scans')+'</div><div class="ax-strip">'+more.map(x=>'<a class="'+(x===d?'ax-selected':'')+'" href="'+go('scans',x.id)+'">'+x.label+'</a>').join('')+'</div>';
+ const box=root.querySelector('.ax-scans');
+ if(!scans.length){
+  box.innerHTML=msg(d.scans.length?t('Do tego dnia nie ma pomiaru z datowanym ID.','No dated scan ID by this day.'):t('Archiwum starszego typu. Brak identyfikatorów w tym zestawieniu.','Legacy archive. No dated IDs here.'))+
+   (d.scans.length?'<button class="btn">'+t('Pokaż pierwszy pomiar','Show first scan')+'</button>':source(d.links.find(x=>x[0].includes('volpkg'))?.[1]||d.links[0][1],t('Archiwum','Archive')));
+  if(box.querySelector('button'))box.querySelector('button').onclick=()=>setDate(dateFromId(d.scans[0][0]));
+  return;
+ }
+ const ids=sub.split('~');
+ const pick=ids.map(x=>scans.find(s=>s[0]===x));
+ const images=scans.filter(preview);
+ const preferred=images.length>=2?images:scans;
+ const sel=[pick[0]||preferred[0],pick[1]||preferred.at(-1)];
+ if(scans.length>1&&sel[0]===sel[1])sel[1]=scans.find(s=>s!==sel[0]);
+ const field=(k,v)=>'<div><span>'+k+'</span><b>'+esc(v)+'</b></div>';
+ function tile(s,i){
+  const [id,px,energy,loc,vols]=s,cut=preview(s);
+  const imageURL='atlas/ct/'+d.id+'-'+id+'.webp';
+  return '<section><label>'+String.fromCharCode(65+i)+' · '+t('Wybierz pomiar','Select a scan')+
+   '<select data-slot="'+i+'">'+scans.map((a,j)=>'<option value="'+j+'" '+(a===s?'selected':'')+'>'+label(a)+'</option>').join('')+'</select></label>'+
+   (cut?'<a class="ax-cut" target="_blank" rel="noopener" href="'+imageURL+'"><img src="'+imageURL+'" alt="'+d.label+' · XY · '+cut.vol+'"><b>'+n(px)+' µm ↗</b></a><small>XY · Z '+cut.z+' / '+cut.depth+' · L5 · '+source(cut.source+'.zarray',cut.vol)+'</small>':
+   '<div class="ax-pixel" style="--step:'+Math.min(96,Math.max(3,px*3))+'px"><strong>'+n(px)+' µm</strong><small>'+t('Schemat próbkowania','Sampling diagram')+'</small></div>')+
+   field('ID',id)+field(t('Ośrodek','Facility'),loc||'—')+field(t('Energia','Energy'),energy?n(energy)+' keV':'—')+field(t('Piksele na 1 mm','Pixels per mm'),px?n(1000/px):'—')+(date===ctx.today?field(t('ID wolumenów','Volume IDs'),vols.join(' · ')||'—'):'')+'</section>';
+ }
+ function render(){
+  const [a,b]=sel;
+  const ratio=a[1]&&b[1]?Math.max(a[1],b[1])/Math.min(a[1],b[1]):null;
+  const duo=scans.length>1;
+  box.innerHTML='<div class="ax-compare">'+tile(a,0)+(duo?tile(b,1):'<section>'+msg(t('Tylko jeden pomiar w tym przedziale.','Only one scan in this interval.'))+'</section>')+'</div>'+
+   msg((duo&&ratio?'<b>'+n(ratio)+'×</b> · '+t('stosunek wielkości pikseli. ','pixel pitch ratio. '):'')+t('Podano wielkość piksela w skanie źródłowym. Mniejszy piksel nie gwarantuje lepszej widoczności pisma.','Pixel sizes refer to the original scans. Smaller pixels do not guarantee clearer writing.')+
+   (sel.some(preview)?' '+t('▧ oznacza środkowy przekrój XY wybranego wolumenu na poziomie 5. Kontrast dobrano osobno. Widoki nie są dopasowane przestrzennie i mogą obejmować inne części papirusu.','▧ marks the central XY slice of a selected volume at level 5. Contrast is adjusted separately. Views are not spatially registered and can show different parts of the papyrus.')+' '+source('atlas/ct/sources.csv','© VC · CSV'):''))+
+   (d.id==='PHercParis4'&&date===ctx.today?'<div class="inline">'+d.elsewhere.filter(p=>/^image[56]/.test(p.f)).map(p=>source(p.u,p.c)).join('')+'</div>':'')+
+   '<div class="ax-header"><h3>'+t('Pomiary','Scans')+' · '+scans.length+'</h3><button data-export class="btn">CSV ↓</button></div><div class="ax-strip">'+scans.map((s,i)=>'<button data-row="'+i+'" class="'+(sel.includes(s)?'ax-selected':'')+'">'+label(s)+'</button>').join('')+'</div>'+
+   (date===ctx.today?'<div class="inline">'+d.wk.map(x=>source(x.url,x.name)).join(' ')+'</div>':'');
+  function choose(i,s){
+   if(s===sel[1-i])sel[1-i]=sel[i];
+   sel[i]=s;setSub(sel.map(x=>x[0]).join('~'));render();
+  }
+  for(const s of box.querySelectorAll('select'))s.onchange=()=>choose(+s.dataset.slot,scans[+s.value]);
+  for(const b of box.querySelectorAll('[data-row]'))b.onclick=()=>choose(1,scans[+b.dataset.row]);
+  box.querySelector('[data-export]').onclick=()=>csv(d.id+'-scans-'+date+'.csv',[['object','as_of','date_from_id','scan_id','pixel_um','keV','facility','volumes','source'],...scans.map(s=>[d.id,date,dateFromId(s[0]),...s.slice(0,4),date===ctx.today?s[4].join(' '):'',d.links[0][1]])]);
+ }
+ render();
+}
+
+export function mountCoverage(root,ctx){
+ const {t,date,today,card:d,cards,source,go,csv,sub,setSub,esc}=ctx;
+ const historic=date<today;
+ const evidence=datesTo(ctx,d);
+ const pts=new AbortController();
+ root.innerHTML='<div class="ax-header"><h2>'+t('Pokrycie powierzchni','Surface coverage')+'</h2>'+source(d.links[0][1],'VC · '+d.label)+'</div><div class="ax-mapbox"></div><div class="ax-wraps"></div><div class="ax-all"></div>';
+ const mapBox=root.querySelector('.ax-mapbox'),wraps=root.querySelector('.ax-wraps'),all=root.querySelector('.ax-all');
+ const grid=cards.map(x=>{
+  const listed=datesTo(ctx,x).length>0;
+  const type=listed?4:historic?0:x.seg.some(s=>s[4])?3:x.seg.length?2:x.vol?1:0;
+  return {x,type};
+ });
+ const states=[t('Brak wpisu','No entry'),t('Wolumen','Volume'),t('Segmenty','Segments'),t('Predykcja','Prediction'),t('Odczyt w chronologii','Reading on timeline')];
+ const report=grid.map(({x,type})=>[date,x.id,states[type],...(historic?['','','']:[x.vol,x.seg.length,x.seg.filter(s=>s[4]).length]),x.links[0][1]]);
+ all.innerHTML='<div class="ax-header"><h3>'+t('Mapa dokumentacji · 60 obiektów','Evidence index · 60 objects')+'</h3><button class="btn" data-export>CSV ↓</button></div><p class="ax-note">'+
+ (historic?t('Wcześniejszy stan obejmuje wyłącznie datowane ogłoszenia. Grupa odniesienia to 60 dzisiejszych kart.','Earlier views include dated announcements only. The reference set is the current 60 records.'):t('Kolor oznacza rodzaj dostępnej dokumentacji. Brak wpisu może oznaczać także brak publicznych danych lub archiwum starszego typu.','Colours indicate the available documentation. Missing entries may reflect unpublished material or a legacy archive.'))+
+ '</p><div class="ax-strip">'+states.map((s,i)=>!historic||i===0||i===4?'<span class="ax-ev ax-e'+i+'">'+s+' · '+grid.filter(x=>x.type===i).length+'</span>':'').join('')+'</div><div class="ax-grid">'+grid.map(({x,type})=>'<a class="ax-e'+type+(x===d?' chosen':'')+'" title="'+esc(x.label+' · '+states[type])+'" aria-label="'+esc(x.label+' · '+states[type])+'" href="'+go('gaps',x.id)+'">'+esc(x.label.replace('PHerc. ',''))+'</a>').join('')+'</div>';
+ all.querySelector('[data-export]').onclick=()=>csv('coverage-'+date+'.csv',[['as_of','id','documentation','volumes','segments','preview_links','source'],...report]);
+ if(historic){
+  mapBox.innerHTML=msg(t('Brak datowanych map 3D dla tego dnia. Poniżej widać tylko stan potwierdzony wybranymi publikacjami.','No dated 3D map for this day. The index below uses only selected published events.'))+jump(ctx,'time',d.id,t('Wydarzenia','Events'))+' '+evidence.map(e=>source(e[4],e[0])).join(' ');
+  return;
+ }
+ const windings=new Map();
+ d.seg.forEach((s,i)=>{
+  const m=s[1].match(/^w(\d{1,3})(?:-w?(\d{1,3}))?(?!\d)/i);
+  if(!m)return;
+  const last=+(m[2]||m[1]);if(last>300||last<+m[1])return;
+  for(let n=+m[1];n<=last;n++){if(!windings.has(n))windings.set(n,[]);windings.get(n).push([s,i])}
+ });
+ if(windings.size>1){
+  const first=Math.min(...windings.keys()),last=Math.max(...windings.keys());
+  const wind=n=>'w'+String(n).padStart(3,'0');
+  wraps.innerHTML='<h3>'+t('Numery owinięć w nazwach segmentów','Wrap numbers in segment names')+'</h3><p class="ax-note">'+t('Kreskowanie oznacza numer niewystępujący w rozpoznanych nazwach. Numeracja bywa nieciągła. Luka nie dowodzi, że nikt nie zbadał tego miejsca.','Hatching marks a missing number among recognised labels. Numbering can skip values. A gap does not prove that the region is unexplored.')+'</p><div class="ax-grid">'+
+   Array.from({length:last-first+1},(_,i)=>{const n=i+first,items=windings.get(n);
+    return '<button class="ax-e'+(items?2:0)+'" data-wrap="'+n+'">'+wind(n)+'</button>'}).join('')+'</div><div class="ax-wrap-info"></div>';
+  for(const b of wraps.querySelectorAll('button'))b.onclick=()=>{
+   const items=windings.get(+b.dataset.wrap)||[];
+   for(const a of wraps.querySelectorAll('button'))a.classList.toggle('chosen',a===b);
+   wraps.querySelector('.ax-wrap-info').innerHTML=msg(b.textContent+' · '+(items.map(([s,i])=>s[3]?'<a class="link" href="'+go('ink',d.id,date,'s'+i)+'">'+esc(s[2])+' ↗</a>':esc(s[2])).join('<br>')||t('Brak numeru w nazwach.','No matching label.')));
+  }
+ }
+ mapBox.textContent=t('Wczytywanie współrzędnych…','Loading coordinates…');
+ const url=new URL('./geo/',import.meta.url);
+ async function data(file,json=false){
+  const r=await fetch(new URL(file,url),{signal:pts.signal});if(!r.ok)throw Error(r.status);
+  return json?r.json():r.arrayBuffer();
+ }
+ async function build(){
+  const manifest=await data('manifest.json',true);
+  const map=manifest[d.id]?.map;
+  if(!map){
+   mapBox.innerHTML=msg(t('Brak siatki punktów przypisanej do jednej rekonstrukcji. Nie da się wyznaczyć granic niezbadanego obszaru.','No point map aligned with a single reconstruction. Unexplored areas cannot be delineated here.'))+
+    '<div class="ax-strip">'+Object.keys(manifest).filter(key=>manifest[key].map).map(id=>'<a href="'+go('gaps',id)+'">'+esc(cards.find(x=>x.id===id)?.label)+'</a>').join('')+'</div>';
+   return;
+  }
+  const points=new Uint16Array(await data(d.id+'.xyz'));
+  if(points.length!==3*map.segments.reduce((s,x)=>s+x.count,0))throw Error('Size');
+  const planes=['ZX','ZY','XY'];
+  let [plane,cell]=sub.split('~');
+  if(!planes.includes(plane))plane='ZX';
+  const notice=t('Widzisz rzut próbki punktów segmentów na dwie osie skanu. Puste pole oznacza brak punktów w próbce. Może wypadać w powietrzu, poza papierem lub w miejscu badanym inną metodą.','This is a projection of sampled segment points. An empty cell has no points in this sample. It may fall in air, off the papyrus or in a region studied another way.');
+  function draw(){
+   const [u,v]=[...plane].map(a=>'XYZ'.indexOf(a)),sx=map.shape[u],sy=map.shape[v];
+   const nx=Math.max(8,Math.round(52*sx/Math.max(sx,sy))),ny=Math.max(8,Math.round(52*sy/Math.max(sx,sy)));
+   const bins=Array.from({length:nx*ny},()=>({n:0,ids:new Set()}));
+   let base=0;
+   map.segments.forEach((s,j)=>{
+    for(let i=0;i<s.count;i++){
+     const x=Math.min(nx-1,Math.floor(points[base+u]/65535*nx)),y=Math.min(ny-1,Math.floor(points[base+v]/65535*ny));
+     const bin=bins[y*nx+x];bin.n++;bin.ids.add(j);base+=3;
+    }
+   });
+   const blocked=i=>d.grand&&((u===2&&i%nx/nx<1/3)||(v===2&&Math.floor(i/nx)/ny<1/3));
+   const pos=i=>[i%nx,Math.floor(i/nx)];
+   const range=(x,n,size)=>[Math.floor(x*size/n),Math.ceil((x+1)*size/n)-1];
+   const info=i=>{
+    const [x,y]=pos(i);
+    return [plane[0],...range(x,nx,sx),plane[1],...range(y,ny,sy),blocked(i)?'excluded':bins[i].n,blocked(i)?'':[...bins[i].ids].map(j=>map.segments[j].folder).join(' | ')];
+   };
+   mapBox.innerHTML='<div class="ax-header"><div class="inline">'+planes.map(k=>'<button class="tag '+(plane===k?'active':'')+'" data-axis="'+k+'">'+k+'</button>').join('')+'</div><button class="btn" data-grid>CSV ↓</button></div>'+
+    '<div class="ax-projection"><div><div class="ax-plot"><canvas width="'+nx*16+'" height="'+ny*16+'" tabindex="0" aria-label="'+t('Przesuwaj kursor strzałkami','Move cursor with arrow keys')+'"></canvas></div><div class="ax-meta">→ '+plane[0]+' · ↓ '+plane[1]+' · '+nx+' × '+ny+' · '+(map.um*sx/nx/1000).toFixed(2)+' × '+(map.um*sy/ny/1000).toFixed(2)+' mm / '+t('pole','cell')+'</div></div>'+
+    '<aside><div class="kicker">'+t('Wolumen','Volume')+' · '+map.vol+'</div><p class="ax-note">'+notice+'</p><div class="ax-legend">'+t('Zielony · punkty segmentów. Ciemny · brak punktów.','Green · segment points. Dark · no points.')+(d.grand?' '+t('Szary · wyłączony zakres Z. Pominięto segmenty przecinające ten zakres.','Grey · excluded Z range. Segments crossing this range are omitted.'):'')+'</div><div class="ax-cell" aria-live="polite"></div>'+jump(ctx,'model',d.id,t('Widok przestrzenny','3D view'))+'</aside></div>';
+   const canvas=mapBox.querySelector('canvas'),g=canvas.getContext('2d');
+   const max=Math.log1p(Math.max(...bins.map(x=>x.n)));
+   const start=bins.findIndex((b,i)=>!!b.n&&!blocked(i));
+   let cursor=cell!==undefined&&Number.isInteger(+cell)&&+cell>=0&&+cell<bins.length?+cell:Math.max(0,start);
+   function highlight(i,update){
+    cursor=i;
+    g.fillStyle='#192623';g.fillRect(0,0,canvas.width,canvas.height);
+    bins.forEach((b,j)=>{
+     const [x,y]=pos(j),z=Math.log1p(b.n)/Math.max(1,max);
+     g.fillStyle=blocked(j)?'#525552':b.n?'hsl(165 48% '+(24+z*48)+'%)':'#233430';
+     g.fillRect(16*x,16*y,15,15);
+    });
+    const [x,y]=pos(i);g.strokeStyle='#ffae57';g.lineWidth=3;g.strokeRect(16*x+1.5,16*y+1.5,13,13);
+    const [x0,x1,x2,y0,y1,y2,count,keys]=info(i);
+    mapBox.querySelector('.ax-cell').innerHTML='<b>'+x0+' '+x1+'–'+x2+' · '+y0+' '+y1+'–'+y2+' vx</b><p>'+(blocked(i)?t('Wyłączone','Excluded'):count+' '+t('pkt w próbce','sample points'))+'</p><small>'+esc(keys||'—')+'</small>';
+    if(update)setSub(plane+'~'+i);
+   }
+   canvas.onclick=e=>{const r=canvas.getBoundingClientRect();const i=Math.floor((e.clientX-r.left)*nx/r.width)+nx*Math.floor((e.clientY-r.top)*ny/r.height);if(bins[i])highlight(i,true)};
+   canvas.onkeydown=e=>{const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-nx,ArrowDown:nx}[e.key];if(delta){e.preventDefault();if(bins[cursor+delta])highlight(cursor+delta,true)}};
+   highlight(cursor,false);
+   for(const b of mapBox.querySelectorAll('[data-axis]'))b.onclick=()=>{plane=b.dataset.axis;cell=undefined;setSub(plane);draw()};
+   mapBox.querySelector('[data-grid]').onclick=()=>csv(d.id+'-'+plane+'-sample.csv',[['as_of','object','volume','axis_u','min_u_vx','max_u_vx','axis_v','min_v_vx','max_v_vx','sample_points','segment_ids'],...bins.map((_,i)=>[date,d.id,map.vol,...info(i)])]);
+  }
+  draw();
+ }
+ build().catch(e=>{if(!pts.signal.aborted)mapBox.textContent=t('Nie udało się wczytać mapy. Odśwież stronę.','Unable to load map. Reload the page.')});
+ return ()=>pts.abort();
+}

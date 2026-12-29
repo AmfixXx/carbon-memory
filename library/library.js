@@ -46,7 +46,7 @@ const pct=d=>d.pct?(d.pct===100?'':'≈ ')+d.pct+'%':T('Brak oszacowania');
 const getSaved=()=>{try{return new Set(JSON.parse(localStorage.getItem('herculaneum-v1')||'[]').filter(i=>all.has(i)))}catch{return new Set}};
 const saved=getSaved();let page='',idx=0,mode='grid',tab='data',sel=0,focusId='',prevList='zbiory',pair=['PHerc0846A','PHerc0846B'],pairview=[0,0],restoreY=0,lastGrid='';
 const defaults={q:'',cat:'all',access:'',loc:'',sort:'',style:'auto'},F={...defaults};
-const links=[['zbiory',T('Zbiory')],['odkrycia',T('Odkrycia')],['inwentarz',T('Inwentarz')],['porownaj',T('Porównaj')],['zapisane',T('Zapisane')],['zrodla',T('Źródła')]];
+const links=[['zbiory',T('Zbiory')],['atlas',L('Atlas','Atlas')],['odkrycia',T('Odkrycia')],['aktualnosci',L('Nowości','News')],['inwentarz',T('Inwentarz')],['porownaj',T('Porównaj')],['zapisane',T('Zapisane')],['zrodla',T('Źródła')]];
 const cssImage=f=>f?.t===T('Fotografia')?'white':/Bryła|Fotogrametria|Model|Photogrammetry/.test(f?.t)?'dark':f?'ink':'';
 const catalogSearch=d=>norm([d.id,d.label,d.alias,d.site,d.city,d.title,d.by,d.desc,d.stage,d.type,d.note,...d.scans.flat(3),...d.seg.map(s=>s.slice(0,3))].join(" "));
 const words=new Map(cards.map(d=>[d.id,catalogSearch(d)]));
@@ -77,7 +77,14 @@ function bits(){
 function home(){
  if(lastGrid!==page){Object.assign(F,defaults);lastGrid=page}
  app.innerHTML=(page==='zbiory'?'<section id="hero" class="hero"></section>':L('<div class="kicker">Prywatna półka</div>',"<div class=\"kicker\">Your shelf</div>"))+'<div class="title"><h2>'+(page==='zbiory'?T('Katalog zwojów'):T('Zapisane obiekty'))+'<span id="cnt"></span></h2><div class="buttonset">'+[['grid',T('Siatka')],['list',T('Tabela')]].map(([k,t])=>'<button data-mode="'+k+'" title="'+t+'" aria-label="'+t+'">'+icon(k)+'</button>').join('')+'</div></div>'+bits()+'<section id="result"></section>';
- if($('hero'))feature();
+ if($('hero')){
+  feature();
+  $('hero').insertAdjacentHTML('afterend','<section class="atlasTease">'+[
+   ['3D','atlas/model/PHerc1667',L('Obróć zwój','Rotate a scroll')],
+   ['XY','atlas/ink/PHerc0172',L('Zbadaj pismo','Explore the writing')],
+   ['Δt','atlas/time',L('Cofnij czas','Go back in time')]
+  ].map(([sym,h,v])=>'<a href="#'+h+'"><span>'+sym+'</span>'+v+icon('next')+'</a>').join('')+'</section>');
+ }
  $('search').oninput=e=>{F.q=e.target.value;renderGrid()};
  for(const k of ['access','loc','sort','style'])$(k).onchange=e=>{F[k]=e.target.value;renderGrid()};
  renderGrid();
@@ -120,13 +127,16 @@ function detail(d,what){
  tab='data';
  const siblings=cards.filter(x=>d.family&&x.family===d.family&&x!==d);
  const pctVal=d.pct?'<div class="track"><span style="width:'+d.pct+'%"></span></div>':'';
- app.innerHTML='<a class="back" href="#'+prevList+'">'+icon('back')+L(' Wróć do kolekcji</a><section class="detail"><div id="gallery"></div><article><div class="kicker">'," Back to collection</a><section class=\"detail\"><div id=\"gallery\"></div><article><div class=\"kicker\">")+[d.type,d.alias,d.city].filter(Boolean).join(' · ')+'</div><h1>'+d.label+'</h1><div class="meta">'+badge(d)+' <span>'+esc(d.access)+'</span>'+(d.grand?'<span>Grand 2027</span>':'')+'</div>'+
+ app.innerHTML='<a class="back" href="'+esc(lastRoute)+'">'+icon('back')+L(' Wróć do kolekcji</a><section class="detail"><div id="gallery"></div><article><div class="kicker">'," Back to collection</a><section class=\"detail\"><div id=\"gallery\"></div><article><div class=\"kicker\">")+[d.type,d.alias,d.city].filter(Boolean).join(' · ')+'</div><h1>'+d.label+'</h1><div class="meta">'+badge(d)+' <span>'+esc(d.access)+'</span>'+(d.grand?'<span>Grand 2027</span>':'')+'</div>'+
  (d.title?'<h2>'+esc(d.title)+'</h2><small>'+esc(d.by)+'</small>':'')+
  '<p>'+esc(d.desc)+L('</p><div class="meter"><span>Rozwinięcie cyfrowe</span><strong>',"</p><div class=\"meter\"><span>Virtually unwrapped</span><strong>")+pct(d)+'</strong>'+pctVal+'</div>'+
  (d.note?'<div class="fact">'+esc(d.note)+'</div>':'')+
  (siblings.length?L('<p>Powiązane sygnatury &nbsp;',"<p>Related shelfmarks &nbsp;")+siblings.map(x=>'<a class="link" href="'+ln(x)+'">'+x.label+'</a>').join(' · ')+'</p>':'')+
  '<div class="infoBox">'+[[d.scans.length,T('Skanowania')],[d.vol,T('Wolumeny')],[d.seg.length,T('Segmenty')]].map(([n,t])=>'<div><b>'+n+'</b>'+t+L(' w VC</div>'," in VC</div>")).join('')+'</div><div class="inline" style="margin-top:19px">'+fav(d,false)+'<a href="#porownaj/'+d.id+L('" class="btn">Porównaj</a><a href="',"\" class=\"btn\">Compare</a><a href=\"")+d.links[0][1]+'" class="xlink" target="_blank" rel="noopener">Data Browser '+icon('next')+'</a></div></article></section><div class="tabrow" id="tabs"></div><div id="inside"></div>';
  gallery(d);detailTab(d);
+ const linksTo=[['model',L('Bryła 3D','3D model')],['ink',L('Mapa atramentu','Ink map')],['gaps',L('Pokrycie','Coverage')],['scans',L('Historia TK','Scan history')],['joins',L('Fragmenty','Fragments')],['time',L('Historia odkryć','Timeline')]];
+ $('tabs').insertAdjacentHTML('beforebegin','<div class="goAtlas"><strong>Atlas</strong>'+linksTo.map(([k,t])=>'<a href="#atlas/'+k+'/'+d.id+'">'+t+' ↗</a>').join('')+'</div>');
+
 }
 function detailTab(d){
  const j=events.filter(t=>t[1]===d.id);
@@ -210,6 +220,8 @@ function sourcesPage(){
  '<div class="cards2">'+
  section(L('Katalog i odczyty','Records and readings'),L('Zestawienie obejmuje 60 kart VC i 330 segmentów. Identyfikatory segmentów pochodzą z katalogu z 13 XII 2026. Poszczególne zestawy mogą się zmieniać. Miniatury predykcji pokazują wyniki modeli. Potwierdzone odczyty mają osobne opisy i źródła.','These 60 VC records list 330 segments. Segment IDs come from the 13 December 2026 catalogue. Individual datasets may change. Prediction thumbnails show model outputs. Published readings have separate descriptions and sources.'),[['Data Browser',VC+'data_browser'],['VC · Open data','https://github.com/ScrollPrize/open-data'],['VC · Winners',VC+'winners']])+
  section(L('Jak czytać procenty','How to read percentages'),L('Podajemy odsetek rozwiniętej geometrii. W PHerc. 1667 wartość 100% dotyczy ocalałego rdzenia. Dla PHerc. 172 i 139 dostępne są oszacowania. Przy braku wiarygodnej miary pozostawiamy udział nieznany. Nie da się na tej podstawie wyliczyć odsetka odczytanych znaków.','Percentages refer to the unwrapped surface. For PHerc. 1667, 100% refers to the surviving core. Estimates are available for PHerc. 172 and 139. Unknown values remain unknown. The proportion of letters read cannot be inferred from these figures.'),[['PHerc. 1667',VC+'firstscroll'],['PHerc. 172',VC+'data_browser/PHerc0172'],['PHerc. 139',VC+'data_browser/PHerc0139']])+
+ section(L('Atlas · 3D i przekroje','Atlas · 3D and CT sections'),L('Na podstawie danych VC przygotowaliśmy 46 uproszczonych brył i próbki 218 siatek powierzchni w 13 wolumenach. Oba widoki mają odrębne układy odniesienia. Z 28 pomiarów wybrano po jednym środkowym przekroju XY, dopasowano kontrast i zapisano jako WebP. Wykazy zawierają źródła i parametry.','We simplified 46 VC models and sampled 218 segmented surfaces in 13 volumes. The two views use separate coordinate systems. Each of 28 scans is represented by one central XY slice, windowed for contrast and encoded in WebP. See the source lists for details.'),[['XYZ · CSV','atlas/geo/coordinates.csv'],['CT · CSV','atlas/ct/sources.csv'],['© VC · CC BY-NC 4.0',cc]])+
+ section(L('Czas i aktualizacje','Timeline and updates'),L('Oś obejmuje 17 zdarzeń z zakładki Odkrycia oraz cztery pomiary z czerwca 2024 r. Ramki na ilustracjach przygotowało Carbon Memory. Po otwarciu Nowości przeglądarka pobiera metadane bezpośrednio od VC. Zmiany oczekują na ocenę i nie nadpisują kart.','The timeline covers 17 events from Discoveries and four measurements from June 2024. Carbon Memory placed the navigation boxes on illustrations. Opening News retrieves metadata directly from VC. Changes await review and do not overwrite records.'),[['VC · 2024','https://scrollprize.substack.com/p/state-of-segmentation-and-rendering'],['VC · News',VC+'data/latestPosts.json'],['VC · Index',VC+'data_browser/index.json']])+
  section(L('Pochodzenie 378 ilustracji','Credits for 378 images'),L('© Vesuvius Challenge i wymienieni twórcy. Carbon Memory przygotowało dwa ujęcia każdej z 46 siatek VC, z własnym oświetleniem. Zdjęcia i predykcje prezentujemy w formie podglądów, w tym w formacie WebP. Wykaz podaje źródło, kolekcję, autorów i zmiany.','© Vesuvius Challenge and credited creators. Carbon Memory rendered two views of each of 46 VC meshes with custom lighting. Photographs and predictions are shown as previews, including WebP versions. The credits list sources, collections, creators and transformations.'),[[L('Wykaz ilustracji · CSV','Image credits · CSV'),'credits.csv'],['CC BY-NC 4.0',cc],['VC · Data',VC+'data#licenses']])+
  section(L('Archiwa i licencje','Archives and licences'),L('Do zdjęć EduceLab oraz materiałów pisma z Paris 4 prowadzą odnośniki. Obrazy Chartes pozostają w archiwum CISPE. Przed ponownym użyciem sprawdź warunki dla konkretnego materiału, w tym ograniczenia dotyczące publikacji naukowych.','We link to EduceLab photographs and Paris 4 writing at source. Chartes images remain with CISPE. Check the original terms for each item before reuse, including restrictions on academic publications.'),[['EduceLab','https://dl.ash2txt.org/LICENSE.txt'],['Paris 4',VC+'data_browser/PHercParis4'],['Chartes · CISPE',chartesURL+'site/page&view=about']])+
  '</div><div class="fact">'+ext(VC+'data#how-to-cite','G. Angelotti et al. · Vesuvius Challenge – CT Scans of Herculaneum Papyri')+'<br>'+ext('https://doi.org/10.48550/arXiv.2304.02084','S. Parsons et al. · EduceLab-Scrolls (2023)')+'</div>';
@@ -255,17 +267,41 @@ document.addEventListener('click',e=>{
  if(t.year){document.querySelectorAll('[data-year]').forEach(n=>n.classList.toggle('active',n===b));$('ev').innerHTML=events.filter(e=>t.year===T('Wszystkie')||e[0].startsWith(t.year)).map(e=>rowEvent(e)).join('')}
 
 
- if(b.hash?.startsWith('#obiekt/')&&page!=='obiekt'){prevList=page;restoreY=window.scrollY}
+ if(b.hash?.startsWith('#obiekt/')&&page!=='obiekt'){prevList=page;restoreY=window.scrollY;lastRoute=location.hash||'#zbiory'}
 });
+let priorHash,closeAtlas, routeRun=0,lastRoute='#zbiory';
 function route(){
+ const run=++routeRun;
+ closeAtlas?.();closeAtlas=null;
+
  if(viewer.open)viewer.close();
  const [p,id,f]=location.hash.slice(1).split('/'),old=page;
  page=p==='obiekt'&&all.has(id)?p:links.some(e=>e[0]===p)?p:'zbiory';
  nav();languageLink();
  document.title=(page==='obiekt'?get(id).label:links.find(e=>e[0]===page)[1])+L(' · Biblioteka Herkulanum · Carbon Memory'," · Herculaneum Library · Carbon Memory");
  if(page==='zbiory'||page==='zapisane')home();
- if(page==='obiekt')detail(get(id),f);
- if(page==='odkrycia')discoveries();
+ if(page==='obiekt'){
+  if(old&&old!=='obiekt'){if(prevList!==old||!lastRoute.startsWith('#'+old))lastRoute=priorHash||'#zbiory';prevList=old;restoreY=window.scrollY;nav()}
+  detail(get(id),f);
+ }
+ priorHash=location.hash;
+ if(page==='odkrycia'){
+  discoveries();
+  $('ev').parentElement.querySelector('.tags').insertAdjacentHTML('afterbegin','<a class="btn hot" href="#atlas/time">'+L('Cofnij czas','Explore the timeline')+' →</a>');
+ }
+ if(page==='atlas'||page==='aktualnosci'){
+   const isAtlas=page==='atlas';
+   app.innerHTML='<div class="atlasRoot" aria-live="polite">…</div>';
+   const root=app.firstElementChild;
+   import(isAtlas?'./atlas/atlas.js':'./atlas/updates.js').then(m=>{
+     if(run!==routeRun)return;
+     const destroy=isAtlas?m.mountAtlas(root,{cards,events,en:isEN,languageLink}):m.mountUpdates(root,{en:isEN});
+     if(typeof destroy==='function')closeAtlas=destroy;
+   }).catch(err=>{
+     if(run===routeRun)root.innerHTML=blank(L('Nie udało się otworzyć widoku. Spróbuj odświeżyć stronę.','Unable to open the view. Try reloading this page.'));
+     console.error(err);
+   });
+ }
  if(page==='inwentarz')historyPage();
  if(page==='zrodla')sourcesPage();
  if(page==='porownaj'){if(all.has(id)){if(pair[1]===id)pair[1]=pair[0];pair[0]=id;pairview=[0,0]}compare()}
