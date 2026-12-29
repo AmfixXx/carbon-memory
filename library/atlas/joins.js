@@ -198,6 +198,13 @@ export function mountJoins(root, cards, {en = false, id = '', date = '', sub = '
     };
     prompt.append(el('p', null, t('Brak udokumentowanego połączenia dla tej karty w wybranym okresie.',
       'No connection documented for this record in the selected period.')), browse);
+    if (go && id) {
+      const note = CM.pick('Tutaj sprawdzisz, czy rozdzielone części należały do jednego zwoju. Ślady pisma znajdziesz na mapie atramentu.', 'This view connects separated pieces of a scroll. See the ink map for traces of writing.', 'Qui si collegano parti separate di un rotolo. Per le tracce di scrittura apri la mappa dell’inchiostro.', 'Cette vue relie les parties séparées d’un rouleau. La carte de l’encre montre les traces d’écriture.', 'Hier geht es um zusammengehörige Teile einer Rolle. Schriftspuren zeigt die Tintenkarte.', 'Εδώ φαίνεται ποια χωριστά τμήματα ανήκαν στον ίδιο κύλινδρο. Για ίχνη γραφής δείτε τον χάρτη μελανιού.');
+      const link = el('a', 'browse', t('Mapa atramentu','Ink map')+' →');
+      link.href=go('ink',id,date);
+      prompt.insertBefore(el('p',null,note),browse);
+      prompt.insertBefore(link,browse);
+    }
     wrap.append(prompt);
     return;
   }

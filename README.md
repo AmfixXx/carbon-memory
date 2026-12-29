@@ -49,6 +49,16 @@ File sizes are sums for independent queries without cache reuse. The table exclu
 
 Serve the repository over localhost or HTTPS for the browser’s file integrity checks. From the repository root run `python -m http.server 8000 --bind 127.0.0.1` and visit [the local example](http://127.0.0.1:8000/library/?lang=en#demo). There is no build step. External checks need a connection to the public source. The offline tools require local copies.
 
+## Check an object before opening a volume
+
+The catalogue uses the 60 object records in the [Vesuvius Challenge Data Browser](https://scrollprize.org/data_browser). Use the official browser for source files. In Carbon Memory you can search by shelfmark, volume ID or segment ID to follow a result back to its sources.
+
+- [Check a volume of PHerc. 1447](https://carbonmemory.pl/library/?lang=en#zbiory/20261223111419). The catalogue contains three reconstructions. The [Grand Prize and 3D Ink rules](https://scrollprize.org/prizes) list two. The marked ID is outside that list.
+- [Explore announcements](https://carbonmemory.pl/library/?lang=en#odkrycia) and [the timeline](https://carbonmemory.pl/library/?lang=en#atlas/time). Each step refers to a dated source. A scan timestamp or repository revision alone cannot establish when a file became publicly available.
+- [Look up a prize by scroll](https://carbonmemory.pl/library/?lang=en#nagrody). This editorial selection covers 32 awards and the calls checked on 29 December 2026. Consult the organisers for current eligibility and deadlines. A model prediction alone cannot establish a reading or a prize.
+
+Run `node tools/check_library.cjs` to verify the catalogue joins, source dates, six-language entries and volume lists for this edition. The check runs offline. It cannot detect later changes to the rules.
+
 ## Credit and scope
 
 Carbon Memory is an independent project by [AmfixXx](https://github.com/AmfixXx), developed with AI assistance. The underlying scans, surfaces, predictions and readings belong to their respective contributors. Please credit them directly. See the [credits for each grid](library/atlas/geo/coordinates.csv), [library sources](https://carbonmemory.pl/library/?lang=en#zrodla) and [official terms and citations](https://scrollprize.org/data).

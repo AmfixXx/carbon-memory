@@ -1,4 +1,4 @@
-import {historyPanel} from './evidence.js?v=6';
+import {historyPanel} from './evidence.js?v=7';
 // Rectangles in percentages of the published figures, manually located for navigation.
 // They identify passages, not individual glyph masks or coordinates in CT.
 function passages(t){
@@ -26,7 +26,7 @@ function passages(t){
 import {showFrame} from './frames.js?v=4';
 export function mountInk(root,ctx){
  const {t,date,today,card:d,cards,events,go,esc,source,sub,setSub,download,dateText}=ctx;
- const rows=events.filter(e=>e[1]===d.id&&e[0]<=date);
+ const rows=CMHistory.readings(events).filter(e=>e[1]===d.id&&e[0]<=date);
  const labels=passages(t);
  const names={read:t('Opublikowany odczyt','Published reading'),maybe:t('Hipoteza','Tentative reading'),model:t('Predykcja modelu','Model prediction')};
  const views=[];
@@ -48,9 +48,9 @@ export function mountInk(root,ctx){
  // A date selected on the timeline should open the image published on that day.
  const recent=views.filter(v=>v.row&&v.key.startsWith('p')).sort((a,b)=>b.row[0].localeCompare(a.row[0]))[0];
  const start=views.find(v=>v.key===key)||(date<today&&recent)||views.find(v=>labels[v.f])||views[0];
- const alternatives=cards.filter(x=>events.some(e=>e[1]===x.id&&e[0]<=date)||date===today&&x.seg.some(s=>s[3]));
+ const alternatives=cards.filter(x=>CMHistory.readings(events).some(e=>e[1]===x.id&&e[0]<=date)||date===today&&x.seg.some(s=>s[3]));
  const strip='<details class="ax-fold"><summary>'+t('Obiekty z dostępnymi świadectwami','Objects with evidence')+'</summary><div class="ax-strip">'+alternatives.map(x=>'<a class="'+(x===d?'ax-selected':'')+'" href="'+go('ink',x.id)+'">'+x.label+'</a>').join('')+'</div></details>';
- if(!start){
+ if(!start||(date<today&&rows[0]&&!rows[0][3])){
   historyPanel(root,ctx,true);
   if(date===today&&d.elsewhere.length)root.insertAdjacentHTML('beforeend','<div class="ax-strip">'+d.elsewhere.map(p=>source(p.u,p.c)).join(' ')+'</div>');
   if(alternatives.some(x=>x!==d))root.insertAdjacentHTML('beforeend',strip);
@@ -91,9 +91,12 @@ export function mountInk(root,ctx){
   };
   img.src='media/'+v.f;
   const href=v.row?.[4]||d.links[0][1];
+  const for1447=d.id==='PHerc1447'&&v.segment?.[2]==='20260928183145-w062';
+  const note1447=CM.pick('Organizatorzy ogłosili znalezienie liter w PHerc. 1447. Dla tego kadru w062 nie znaleźliśmy opublikowanej transkrypcji. Jasne miejsca wskazują, gdzie model Reader v3 przewiduje atrament.','Organisers reported letters in PHerc. 1447. We found no published transcription of this w062 image. Bright areas mark ink predicted by Reader v3.','Gli organizzatori hanno segnalato lettere nel PHerc. 1447. Non abbiamo trovato una trascrizione pubblicata di questo riquadro di w062. Le aree chiare indicano l’inchiostro previsto da Reader v3.','Les organisateurs ont signalé des lettres dans le PHerc. 1447. Nous n’avons trouvé aucune transcription publiée de cette vue de w062. Les zones claires indiquent l’encre prédite par Reader v3.','Die Veranstalter meldeten Buchstaben in PHerc. 1447. Für diesen Ausschnitt von w062 fanden wir keine veröffentlichte Transkription. Helle Bereiche zeigen die Tintenvorhersage von Reader v3.','Οι διοργανωτές ανακοίνωσαν γράμματα στον PHerc. 1447. Δεν βρήκαμε δημοσιευμένη μεταγραφή αυτής της εικόνας του w062. Οι φωτεινές περιοχές δείχνουν μελάνι κατά την πρόβλεψη του Reader v3.');
   $('#ax-explain').innerHTML='<div class="ax-inktype ax-'+v.type+'">'+names[v.type]+'</div><h3>'+esc(v.c)+'</h3>'+
+   (for1447?'<p>'+note1447+'</p><div class="cm-sources"><a class="link" href="'+go('time',d.id)+'">'+t('Oś czasu','Timeline')+' →</a><a class="link" href="#nagrody/'+d.id+'">'+CMPrizes.label+' →</a></div>':'')+
    (v.segment?'<code>'+esc(v.segment[2])+'</code><div class="pt-frame"></div>':'')+
-   '<p class="ax-note">'+(v.type==='model'?t('Ta mapa to wynik modelu. Nie pozwala sama potwierdzić litery.','The map is a model output. It cannot confirm letters on its own.'):t('Odczyt dotyczy fragmentu ilustracji. Ramki wyznaczono ręcznie na potrzeby nawigacji. Nie są maskami znaków.','The reading applies to part of the figure. Hand-placed navigation boxes do not delineate individual glyphs.'))+'</p>'+
+   (for1447?'':'<p class="ax-note">'+(v.type==='model'?t('Ta mapa to wynik modelu. Nie pozwala sama potwierdzić litery.','The map is a model output. It cannot confirm letters on its own.'):t('Odczyt dotyczy fragmentu ilustracji. Ramki wyznaczono ręcznie na potrzeby nawigacji. Nie są maskami znaków.','The reading applies to part of the figure. Hand-placed navigation boxes do not delineate individual glyphs.'))+'</p>')+
    (regions.length?'<div class="inline">'+['read','maybe'].filter(k=>regions.some(r=>r[0]===k)).map(k=>'<label class="ax-inktype ax-'+k+'"><input checked type="checkbox" data-show="'+k+'">'+names[k]+'</label>').join('')+'</div>':'')+
    regions.map(([k,x,y,w,h,title,note],n)=>'<button class="ax-reading ax-'+k+'" data-jump="'+n+'"><b>'+(n+1)+' · '+esc(title)+'</b><br>'+esc(note)+'</button>').join('')+
    '<div class="ax-foot">'+source(href,v.row?dateText(v.row[0]):'VC · '+d.label)+' · '+source(v.u,t('Źródło obrazu','Image source'))+'</div>';

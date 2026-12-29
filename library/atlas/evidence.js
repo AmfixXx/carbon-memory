@@ -3,17 +3,13 @@ const dateFromId=id=>id.slice(0,4)+'-'+id.slice(4,6)+'-'+id.slice(6,8);
 const chip=(v,k)=>'<div><span>'+k+'</span> <strong>'+v+'</strong></div>';
 const jump=(ctx,view,id,text)=>'<a class="btn" href="'+ctx.go(view,id)+'">'+text+' ↗</a>';
 const msg=s=>'<div class="fact">'+s+'</div>';
-function datesTo(ctx,d){return publications(ctx.events,ctx.t).filter(e=>e[1]===d.id&&e[0]<=ctx.date)}
+function datesTo(ctx,d){return CMHistory.coverage(ctx.events).filter(e=>e[1]===d.id&&e[0]<=ctx.date)}
 // A timestamp embedded in a volume ID is independent of the public record.
-export function publications(events,t){
- const historyURL='https://scrollprize.substack.com/p/state-of-segmentation-and-rendering';
- const manual=[['PHercParis4',1200,' ≈5%'],['PHercParis3',50,''],['PHerc0332',2,''],['PHerc1667',700,' ≈75%']].map(([id,a,p])=>['2024-06-03',id,t('Ręczna segmentacja','Manual segmentation')+' · '+a+' cm²'+p,null,historyURL]);
- return [...events,...manual].sort((a,b)=>b[0].localeCompare(a[0]));
-}
+export function publications(events){return CMHistory.entries(events)}
 export function historyPanel(root,ctx,ink=false){
  const {date,today,t,card:d,events,go,dateText,esc,source}=ctx;
  const p=CM.pick;
- const related=(ink?events:publications(events,t)).filter(e=>e[1]===d.id).sort((a,b)=>b[0].localeCompare(a[0]));
+ const related=(ink?CMHistory.readings(events):publications(events,t)).filter(e=>e[1]===d.id).sort((a,b)=>b[0].localeCompare(a[0]));
  const seen=related.filter(e=>e[0]<=date);
  const next=related.filter(e=>e[0]>date).at(-1);
  const scans=d.scans.map(s=>dateFromId(s[0])).filter(x=>x<=date).sort();
@@ -31,7 +27,7 @@ export function historyPanel(root,ctx,ink=false){
  (purple?'<div class="cm-word"><span lang="grc" translate="no">πορφυ̣ρ̣ας̣</span><p>'+readNote+'</p></div>':ink?'<p>'+t('Brak datowanej ilustracji w tym zestawieniu. Brak ilustracji nie wyklucza pisma.','No dated illustration here. This does not rule out writing.')+'</p>':'')+
  '<div class="cm-actions">'+(!ink&&hasModel?cardLink(go('model',d.id,today),'3D · '+dateText(today)+' →','cm-primary'):'')+future+'</div>'+
  '<div class="cm-evidence"><div class="'+(seen.length?'':'cm-later')+'"><h3>'+t('Oś czasu','Timeline')+'</h3>'+
- (seen.length?seen.map(e=>'<div class="cm-event"><time datetime="'+e[0]+'">'+dateText(e[0])+'</time>'+source(e[4],e[2])+'</div>').join(''):'<p>'+noEntry+'</p>')+
+ (seen.length?seen.map(e=>'<div class="cm-event"><time datetime="'+e[0]+'">'+dateText(e[0])+'</time><div>'+source(e[4],e[2])+(e[5]?'<p>'+esc(e[5])+'</p>':'')+'</div></div>').join(''):'<p>'+noEntry+'</p>')+
  '<a class="link" href="'+go('time',d.id)+'">'+t('Oś czasu','Timeline')+' · '+esc(d.label)+' →</a></div>'+
  (!ink&&scans.length?'<div><h3>'+t('Historia TK','Scan history')+' · '+scans.length+'</h3><p>'+scanNote+'</p><div class="ax-strip">'+
  [...new Set(scans)].map(x=>'<a href="'+go('scans',d.id,x)+'">'+dateText(x)+' →</a>').join('')+'</div></div>':'')+'</div></section>';
@@ -41,7 +37,7 @@ export function mountTime(root,ctx){
  const {t,date,today,card,cards,events,dateText,go,source,esc,csv}=ctx;
  const near=publications(events,t).filter(e=>!card||card.id===e[1]);
  const rows=near.filter(e=>e[0]<=date);
- const objects=new Set(rows.map(e=>e[1]));
+ const objects=new Set(rows.map(e=>e[1]).filter(Boolean));
  const mapping=new Map(cards.map(d=>[d.id,d]));
  const progress=id=>{
   if(id==='PHerc1667'&&date>='2024-06-03'&&date<'2026-06-25')return '≈75% · 2024';
@@ -61,14 +57,14 @@ export function mountTime(root,ctx){
   return day<'2026-10-01'?d.title:d.by;
  };
  root.innerHTML=`<div class="ax-header"><h2>${t('Co już wtedy ogłoszono?','What had been announced?')}</h2><button class="btn" data-export>CSV ↓</button></div>
- <details class="ax-fold"><summary>${CM.pick('Jak czytać oś czasu','Reading the timeline','Come leggere la cronologia','Lire la chronologie','Die Zeitleiste lesen','Πώς διαβάζεται το χρονολόγιο')}</summary><p class="ax-note">${t('Zestawienie obejmuje 21 wpisów, w tym 4 pomiary z czerwca 2024 r. Suwak odcina późniejsze ogłoszenia. Daty w identyfikatorach skanów nie oznaczają dat udostępnienia. Odsetki dotyczą rozwinięcia, kreska oznacza brak oszacowania.','This timeline covers 21 entries, including four measurements from June 2024. The slider hides later announcements. Scan IDs do not establish release dates. Percentages refer to virtual unwrapping. A dash means no estimate.')}</p></details>
+ <details class="ax-fold"><summary>${CM.pick('Jak czytać oś czasu','Reading the timeline','Come leggere la cronologia','Lire la chronologie','Die Zeitleiste lesen','Πώς διαβάζεται το χρονολόγιο')}</summary><p class="ax-note">${CM.pick('Suwak pokazuje informacje dostępne do wskazanej daty według publikacji i wersji danych. Daty z ID skanów są osobno w Historii TK.','Steps follow publications and data revisions up to the selected date. Scan IDs are listed in Scan history.','Le tappe seguono le pubblicazioni e le versioni dei dati fino alla data scelta. Gli ID delle scansioni sono nella cronologia TC.','Les étapes suivent les publications et les versions des données jusqu’à la date choisie. Les identifiants figurent dans l’historique des scans.','Die Schritte zeigen Publikationen und Datenversionen bis zum gewählten Datum. Die Scan-IDs stehen im Scanverlauf.','Τα βήματα δείχνουν δημοσιεύσεις και εκδόσεις δεδομένων έως την επιλεγμένη ημερομηνία. Τα αναγνωριστικά βρίσκονται στο ιστορικό σαρώσεων.')}</p></details>
  <div class="ax-counters">${chip(rows.length,t('Ogłoszone wydarzenia','Published events'))+chip(objects.size,t('Obiekty z wpisem','Objects with events'))+chip(rows.length?dateText(rows[0][0]):'—',t('Ostatni wpis','Last event'))}</div>
  ${card?'<div class="inline"><a class="link" href="'+go('time','all')+'">'+t('Cała historia','Full timeline')+' →</a></div>':''}
- <div class="ax-line">${rows.map(([day,id,title,f,url])=>{
+ <div class="ax-line">${rows.map(([day,id,title,f,url,body,kind])=>{
    const d=mapping.get(id);
    const image=day===rows[0][0]&&id!=='PHercParis4'&&f&&d.photos.find(photo=>photo.f===f);
    const thumb=image?'<a class="ax-thumb" href="'+go('ink',id,day)+'"><img loading="lazy" src="media/'+esc(f)+'" alt="'+esc(d.label+' · '+image.c)+'"></a>':'';
-   return '<article data-day="'+day+'" class="'+(day===rows[0][0]?'ax-recent':'')+'"><time datetime="'+day+'">'+dateText(day)+'</time><div><a href="'+go('time',id,day)+'"><b>'+d.label+'</b></a><h3>'+esc(title)+'</h3>'+thumb+'<span>'+esc(summary(day,d,title))+'</span></div><div class="ax-actions">'+source(url,t('Publikacja','Source'))+(f?'<a class="link" href="'+go('ink',id,day)+'">'+t('Atrament','Ink map')+' ↗</a>':'')+'</div></article>'
+   return '<article data-day="'+day+'" class="'+(day===rows[0][0]?'ax-recent':'')+'"><time datetime="'+day+'">'+dateText(day)+'</time><div>'+(d?'<a href="'+go('time',id,day)+'"><b>'+d.label+'</b></a>':'<b>'+CMHistory.labels[kind]+'</b>')+'<h3>'+esc(title)+'</h3>'+thumb+'<span>'+esc(body||summary(day,d,title))+'</span></div><div class="ax-actions">'+source(url,t('Publikacja','Source'))+CMPrizes.link(id,day)+(f&&id!=='PHercParis4'?'<a class="link" href="'+go('ink',id,day)+'">'+t('Atrament','Ink map')+' ↗</a>':'')+'</div></article>'
  }).join('')||msg(t('Brak wpisów do wybranej daty. Nie rozstrzyga to o braku badań.','No events by this date. Work may still have taken place.'))}</div>
  ${objects.size?'<h3>'+t('Znane wtedy oszacowania','Unwrapping estimates at the selected date')+'</h3><div class="ax-strip">'+[...objects].map(id=>'<a href="'+go('gaps',id)+'">'+mapping.get(id).label+' · <b>'+progress(id)+'</b></a>').join('')+'</div>':''}`;
  for(const b of root.querySelectorAll('[data-when]'))b.onclick=()=>setDate(b.dataset.when);

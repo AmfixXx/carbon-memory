@@ -1,7 +1,7 @@
-import {connectionDates} from './joins.js?v=6';
-import {mountInk} from './ink.js?v=6';
+import {connectionDates} from './joins.js?v=7';
+import {mountInk} from './ink.js?v=7';
 import {indexed} from './locator.js?v=4';
-import {mountCoverage, mountScans, mountTime, publications, historyPanel} from './evidence.js?v=6';
+import {mountCoverage, mountScans, mountTime, publications, historyPanel} from './evidence.js?v=7';
 const FIRST='2023-01-01', LAST='2026-12-29';
 function validDate(value){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||value<FIRST||value>LAST)return LAST;
@@ -25,7 +25,7 @@ function historyFor(view,card,cards,events,t){
   }
  }
  if(['model','time','gaps','ink'].includes(view)){
-  for(const [day,id,title] of view==='ink'?events:publications(events,t)){
+  for(const [day,id,title] of view==='ink'?CMHistory.readings(events):view==='gaps'?CMHistory.coverage(events):publications(events,t)){
    if(!card||card.id===id){
     const object=card?'':cards.find(d=>d.id===id)?.label;
     add(day,object?object+' · '+title:title);
@@ -83,7 +83,7 @@ export function mountAtlas(root,{cards,events,en,languageLink}){
  <select id="ax-item">${allowAll?'<option value="all">'+t('Wszystkie obiekty','All objects')+'</option>':''}${cards.filter(d=>view!=='point'||indexed(d.id)||d===card).map(d=>'<option value="'+d.id+'" '+(d===card?'selected':'')+'>'+esc(d.label+(d.alias?' · '+d.alias:''))+'</option>').join('')}</select>
  ${card?'<a class="btn" href="#obiekt/'+dId+'">'+t('Karta','Record')+' ↗</a>':''}</div></div>
  <button class="cm-view" aria-controls="ax-nav" aria-expanded="false"><span>${p('Widok','View','Vista','Vue','Ansicht','Προβολή')}</span><strong>${views[view]}</strong></button>
- <nav id="ax-nav" class="ax-nav" aria-label="Atlas">${Object.entries(views).map(([k,v])=>'<a '+(k===view?'class="on" aria-current="page"':'')+' data-go="'+k+'" href="'+go(k)+'">'+v+'</a>').join('')}</nav>
+ <nav id="ax-nav" class="ax-nav" aria-label="Atlas">${Object.entries(views).map(([k,v])=>'<a '+(k===view?'class="on" aria-current="page"':'')+' data-go="'+k+'" href="'+go(k)+'">'+v+'</a>').join('')}<a class="ax-prizes" href="#nagrody/${card?.id||'all'}">${CMPrizes.label}</a></nav>
  <div class="ax-when" hidden>
  <div class="ax-date"><button data-shift="-1" aria-label="${t('Poprzednia data','Previous date')}">‹</button><input id="ax-cal" type="date" min="${FIRST}" max="${LAST}" value="${date}" aria-label="${t('Stan na dzień','As of')}"><button data-shift="1" aria-label="${t('Następna data','Next date')}">›</button></div>
  <div class="ax-slide"><input id="ax-range" type="range" min="0" max="${Math.max(1,steps.length-1)}" step="1" aria-label="${t('Oś czasu','Timeline')}"><div class="ax-marks" aria-hidden="true"></div></div>
@@ -145,7 +145,7 @@ export function mountAtlas(root,{cards,events,en,languageLink}){
    status.append(document.createTextNode(txt));
    const target=recent?steps[i+1]:steps[0];
    const panelHasLink=(view==='model'||view==='ink')&&
-    (view==='ink'?events:publications(events,t)).some(e=>e[1]===card.id&&e[0]===target);
+    (view==='ink'?CMHistory.readings(events):view==='gaps'?CMHistory.coverage(events):publications(events,t)).some(e=>e[1]===card.id&&e[0]===target);
    if(target&&!panelHasLink){
     const jump=document.createElement('button');jump.className='txt';
     jump.textContent=(recent?t('Kolejny wpis','Next event'):firstEvent)+' · '+dateText(target)+' →';
@@ -183,7 +183,7 @@ export function mountAtlas(root,{cards,events,en,languageLink}){
     const noBody=view==='model'&&!card.photos.some(p=>p.f.endsWith('-model.webp'));
     if(!noBody){
      panel.textContent=t('Wczytywanie…','Loading…');
-     const m=await import(view==='model'?'./geometry.js?v=5':'./joins.js?v=6');
+     const m=await import(view==='model'?'./geometry.js?v=5':'./joins.js?v=7');
      if(closed||version!==count)return;
      panel.replaceChildren();
      cleanup=view==='model'?m.mountGeometry(panel,card,ctx):m.mountJoins(panel,cards,ctx);
@@ -239,10 +239,22 @@ export function mountAtlas(root,{cards,events,en,languageLink}){
   const d=steps[Number(range.value)-(Number(range.max)===steps.length?1:0)];
   if(d&&d!==date)setDate(d);
  };
- range.onpointermove=e=>{
+ // A tap on an adjacent marker can land inside the native thumb on small screens.
+ const markerAt=e=>{
   const r=range.getBoundingClientRect();
   const fraction=Math.min(1,Math.max(0,(e.clientX-r.left-10)/(r.width-20)));
   const d=steps[Math.round(fraction*Number(range.max))-(Number(range.max)===steps.length?1:0)];
+  return d;
+ };
+ let tap=null;
+ range.onpointerdown=e=>{tap={x:e.clientX,day:markerAt(e),start:date}};
+ range.onpointercancel=()=>{tap=null};
+ range.onclick=e=>{
+  if(tap&&tap.day&&tap.start===date&&tap.day!==date&&Math.abs(tap.x-e.clientX)<4)setDate(tap.day);
+  tap=null;
+ };
+ range.onpointermove=e=>{
+  const d=markerAt(e);
   range.title=d?dateText(d)+' · '+records.get(d).join(' · '):'';
  };
  cal.onchange=()=>{if(cal.validity.valid&&cal.value)setDate(cal.value);else cal.value=date};
