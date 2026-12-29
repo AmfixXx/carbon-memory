@@ -79,7 +79,7 @@ export function mountAtlas(root,{cards,events,en,languageLink}){
   try{
    if(view==='point'){
     panel.textContent=t('Wczytywanie…','Loading…');
-    const m=await import('./point.js?v=4');
+    const m=await import('./point.js?v=5');
     if(closed||version!==count)return;
     cleanup=m.mountPoint(panel,ctx,invalid);return;
    }
@@ -91,7 +91,7 @@ export function mountAtlas(root,{cards,events,en,languageLink}){
     const noBody=view==='model'&&!card.photos.some(p=>p.f.endsWith('-model.webp'));
     if(!noBody){
      panel.textContent=t('Wczytywanie…','Loading…');
-     const m=await import(view==='model'?'./geometry.js?v=4':'./joins.js?v=3');
+     const m=await import(view==='model'?'./geometry.js?v=5':'./joins.js?v=3');
      if(closed||version!==count)return;
      panel.replaceChildren();
      cleanup=view==='model'?m.mountGeometry(panel,card,ctx):m.mountJoins(panel,cards,ctx);

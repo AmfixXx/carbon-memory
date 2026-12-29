@@ -94,8 +94,16 @@ reads all selected sources from the CSV URLs.
 The allowlist excludes PHercParis4, w058 and excluded G patches. For
 PHerc0211, PHerc0800 and PHerc1447, reviewed metadata hashes and a minimum
 Z strictly above one third of the Z dimension are required before any TIFF
-request. The decoded coordinates are checked again against the reserved
-upper third. The lookup adds no new regions to the original sample.
+request. The decoder checks the low-Z exclusion again. The lookup adds no
+new regions to the original sample.
+
+**3D Ink training warning.** The atlas uses a low-Z cutoff for these three
+objects. The [3D Ink rules](https://scrollprize.org/prizes#3d-ink-detection-prize)
+reserve the **highest** third of Z in the original volume, including the
+corresponding physical region in other reconstructions, for evaluation.
+The PHerc1447 grids include nodes in that region. Do not use this index
+or its benchmarks as training data for that prize. The point finder
+uses a geometric search and trains no model.
 
 This edition verified **218 of 218 segments** on **13 objects**. There are
 46,140,571 valid nodes before sampling. The 1,558,834 samples contain 9,077
@@ -107,7 +115,7 @@ An absent sample gives no evidence that a region is unexplored.
 A second check used the exported indices to address the raw TIFF arrays
 directly for three segments on PHerc1667, PHerc0139 and PHerc0172. All
 19,220 resulting packed triples matched the atlas. Negative checks rejected
-a one-byte XYZ change, an incorrect source digest, a simulated reserved Z
+a one-byte XYZ change, an incorrect source digest, a simulated low-Z
 coordinate and an unavailable source. The unavailable-source check produced
 a null entry and a full span of sentinel pairs.
 

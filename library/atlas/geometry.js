@@ -339,7 +339,7 @@ export function mountGeometry(root, card, {en=false,date=deadline,sub='',setSub}
         mark.textContent=map.vol+' · '+map.um.toLocaleString(CM.locale)+' µm · '+map.segments.length+'/'+card.seg.length+' '+t('segm.','seg.')
         tips.textContent=t('Punkty pochodzą z publicznych siatek segmentów w jednym wolumenie TK. Ramka wyznacza granice wolumenu, sześć kolorów powtarza się między segmentami. Puste miejsce oznacza brak pokazanych próbek. Nie rozstrzyga, czy dany obszar rozwinięto.',
           'Points sample public segment grids from one CT volume. The frame bounds the volume and six colours repeat across segments. Blank space means no samples are shown there. The area may still have been unwrapped.')
-        if(card.grand)tips.textContent+=' '+t('Pominięto segmenty sięgające zastrzeżonej górnej trzeciej części Z.','Segments reaching the reserved upper third of Z are omitted.')
+        if(card.grand)tips.textContent+=' '+t('Indeks pomija jedną trzecią zakresu Z o najniższych wartościach. Może zawierać punkty z obszaru oceny 3D Ink. Nie używaj go do treningu modeli w tym konkursie.','This index omits the lowest third of Z. It may include points reserved for 3D Ink evaluation. Do not use it to train models for that prize.')
         if(selected()>=0)tips.textContent+=' '+t('Wybrany segment ma kolor złoty i jest widoczny przez pozostałe.','The selected segment is gold and remains visible through the others.')
         traceZ()
       }else{

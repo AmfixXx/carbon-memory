@@ -157,6 +157,7 @@ function render(panel,ctx,idx,i,q,bounds){
   <button class="btn" type="submit">${p('Szukaj','Search','Cerca','Chercher','Suchen','Αναζήτηση')} →</button>
  </form>
  <div id="pt-limit">${limits.map(s=>'<span>'+s+'</span>').join('')}</div>
+ ${grand?'<p class="ax-note">'+esc(ctx.t('Indeks pomija jedną trzecią zakresu Z o najniższych wartościach. Może zawierać punkty z obszaru oceny 3D Ink. Nie używaj go do treningu modeli w tym konkursie.','This index omits the lowest third of Z. It may include points reserved for 3D Ink evaluation. Do not use it to train models for that prize.'))+'</p>':''}
  <div role="alert" class="pt-error"></div>
  <div class="pt-results"></div>`;
  const get=s=>panel.querySelector(s),form=get('form'),result=get('.pt-results'),error=get('.pt-error');

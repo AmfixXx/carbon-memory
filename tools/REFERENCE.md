@@ -2,7 +2,9 @@
 
 ## Protocol recorded before running the search
 
-The task is to find the nearest valid grid node given an object, its volume and a level-zero XYZ query. Neither search receives the originating segment. The search universe is the 218 reviewed TIFXYZ grids in the 29 December 2026 Atlas, grouped into 13 objects. The files are already local. Check the pinned manifest, coordinates, sample arrays, row records and original file hashes before using them. Retain all source exclusions, including the Grand low-Z third. No data downloads.
+The task is to find the nearest valid grid node given an object, its volume and a level-zero XYZ query. Neither search receives the originating segment. The search universe is the 218 reviewed TIFXYZ grids in the 29 December 2026 Atlas, grouped into 13 objects. The files are already local. Check the pinned manifest, coordinates, sample arrays, row records and original file hashes before using them. Retain all source exclusions, including the low-Z cutoff used by the atlas on three Grand scrolls. No data downloads.
+
+**Training warning.** The index includes public PHerc1447 geometry in the highest third of Z reserved for [3D Ink evaluation](https://scrollprize.org/prizes#3d-ink-detection-prize). Do not use it or these queries to train models for that prize. This benchmark uses geometric search. It trains no model.
 
 ### Queries
 

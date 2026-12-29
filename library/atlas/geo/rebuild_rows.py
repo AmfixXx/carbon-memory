@@ -194,7 +194,7 @@ def encode(planes, shape, box, grand, count, expected):
     x, y, z = [p.ravel(order="C") for p in planes]
     if grand:
         require(not np.any((z >= 0) & (z < shape[2] / 3) & ((x > 0) | (y > 0) | (z > 0))),
-                "Excluded upper third of Z")
+                "Excluded low-Z third in atlas")
     mask = (x > 0) | (y > 0) | (z > 0)
     for i, values in enumerate((x, y, z)):
         mask &= (values >= 0) & (values < shape[i])

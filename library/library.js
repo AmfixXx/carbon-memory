@@ -309,7 +309,7 @@ function route(){
    const isAtlas=page==='atlas';
    app.innerHTML='<div class="atlasRoot" aria-live="polite">…</div>';
    const root=app.firstElementChild;
-   import(isAtlas?'./atlas/atlas.js?v=4':'./atlas/updates.js?v=3').then(m=>{
+   import(isAtlas?'./atlas/atlas.js?v=5':'./atlas/updates.js?v=3').then(m=>{
      if(run!==routeRun)return;
      const destroy=isAtlas?m.mountAtlas(root,{cards,events,en:isEN,languageLink}):m.mountUpdates(root,{en:isEN});
      if(typeof destroy==='function')closeAtlas=destroy;
