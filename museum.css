@@ -41,7 +41,7 @@ figcaption,.refs{margin-top:14px}
 #photo.print img{animation:lift 8s ease-in-out infinite alternate}
 @keyframes lift{from{transform:rotateX(28deg) rotateY(-12deg) scale(.83)}to{transform:rotateX(0) scale(.99)}}
 @keyframes appear{from{opacity:0;transform:scale(1.05)}}
-#stack img,#stack canvas{position:absolute;inset:0;transition:opacity 1.25s}
+#stack img,#stack canvas{position:absolute;inset:0;transition:none}
 #stack img:not(:first-child),#stack canvas{opacity:0}
 #links{z-index:2}
 #maps .tools,#tour .tools{margin-top:14px}
@@ -139,4 +139,21 @@ footer h2{margin:20px 0}
 @media(min-width:901px) and (max-width:1070px){
  header nav{gap:1.1vw;font-size:12px}header .contact{padding:9px 12px;gap:6px}
  header .brand{font-size:19px;gap:6px}header .brand svg{width:29px}
+}
+
+/* Keep the full field in sight while adjusting its overlay. */
+#maps .map-image{min-width:0}
+#maps .map-mix{margin:18px 0 0}
+#maps .map-mix label{margin:0 0 2px;font-weight:600;line-height:1.5}
+#maps #alpha{font-variant-numeric:tabular-nums;color:#ffab84}
+#maps .mix-track{display:flex;align-items:center;gap:14px}
+#maps .mix-track button{font:600 14px/1.3 M,sans-serif;white-space:nowrap;min-height:44px;color:#faf9f6}
+#maps #blend{height:44px;min-width:0;flex:1;margin:0;cursor:ew-resize;touch-action:pan-y}
+#stack [data-plane="3"]{filter:sepia(1) saturate(8) hue-rotate(125deg)}
+#maps .map-mix :focus-visible{outline:2px solid #ffab84;outline-offset:3px}
+@media(max-width:900px){
+ #maps #stack{margin:0}
+ #maps .map-mix{margin:12px 0 22px}
+ #maps .mix-track{gap:10px}
+ #maps .map-image{margin-bottom:20px}
 }

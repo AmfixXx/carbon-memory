@@ -17,7 +17,7 @@ function show(){let [a,b]=(pl?etapy:stages)[step];$('#step').innerHTML='<small>0
  $('#step').insertAdjacentHTML('beforeend','<div class="refs">'+credit+'</div>')}show();$('#next').onclick=()=>{step=(step+1)%4;show()};
 
 const labels={
-'nav a':['Projekt','Historia','Od zwoju do litery','Badania','Laboratorium','Mapy','Biblioteka'],
+'nav a':['Projekt','Historia','Od zwoju do litery','Badania','Minilaboratorium','Mapy','Biblioteka'],
 '.contact':['Kontakt '],'.intro small':[' Niezależny projekt badawczy · Herkulanum'],
 '.intro p':['Badamy starożytne zwoje z Herkulanum. Chcemy odzyskać zapisane w nich teksty bez rozwijania kruchych, zwęglonych oryginałów.'],
 '.actions a':['Od zwoju do litery ','Nasze badania '],'.caption small':['PHerc. Paris 4 / TK · 1A'],'.spin':['Przeciągnij, by obrócić'],'.scroll':['O projekcie'],
@@ -27,7 +27,7 @@ const labels={
 '#project>div:first-child small':[' O projekcie Carbon Memory'],'#project h2':['Jak odczytać zwęglone zwoje?'],'#project p':['Carbon Memory to niezależny projekt badawczy z Polski. W badaniach nad starożytnymi zwojami łączymy tomografię rentgenowską, rekonstrukcję trójwymiarową i metody sztucznej inteligencji.',
 'Interesuje nas, ile da się odczytać z kilku ocalałych kresek. Uczenie maszynowe pomaga nam dostrzec wśród tysięcy włókien subtelne ślady przypominające pismo. Sprawdzamy, czy podobny wzór mógł powstać w samym papirusie.',
 'Nawet urwany ślad może być cenną wskazówką. Dlatego zachowujemy go do dalszych badań i wyraźnie oddzielamy to, co widać na skanie, od możliwych odczytów.'],
-'#next':["Kolejna trudność →"],'#lab small':[' Laboratorium · PHerc. Paris 1 / fr. 34'],'#lab h2':["Jak wygląda cyfrowe rozwijanie?"],'aside h3':["Od zagiętego arkusza do płaskiej strony"],'aside p':["To uproszczony model sześciu warstw papirusu. W komputerze możemy je rozsunąć i rozprostować jedną z nich tak, jak rozkłada się pogniecioną kartkę. Dzięki temu fragmenty tego samego wiersza, ukryte w różnych fałdach, mogą znów znaleźć się obok siebie.", "Kształt i fakturę warstw odtworzyliśmy z tomografii. Ruch i odstępy między nimi ilustrują zasadę rozwijania. Oryginał pozostaje nienaruszony."],
+'#next':["Kolejna trudność →"],'#lab small':[' Minilaboratorium · PHerc. Paris 1 / fr. 34'],'#lab h2':["Jak wygląda cyfrowe rozwijanie?"],'aside h3':["Od zagiętego arkusza do płaskiej strony"],'aside p':["To uproszczony model sześciu warstw papirusu. W komputerze możemy je rozsunąć i rozprostować jedną z nich tak, jak rozkłada się pogniecioną kartkę. Dzięki temu fragmenty tego samego wiersza, ukryte w różnych fałdach, mogą znów znaleźć się obok siebie.", "Kształt i fakturę warstw odtworzyliśmy z tomografii. Ruch i odstępy między nimi ilustrują zasadę rozwijania. Oryginał pozostaje nienaruszony."],
 'aside label':['Prostowanie ','Odstęp warstw ','Przekrój '],'#restart':['Przywróć widok ↺'],
 '#about small':[' Wyniki badań'],'#about h2':['Co już wiemy?'],'#about h3':["Co udostępniliśmy"],'#about p':["Na jednym fragmencie ustaliliśmy, gdzie przy cyfrowym rozwijaniu najłatwiej pomylić sąsiednie warstwy. Na mapach dwóch innych papirusów skorygowaliśmy przesunięcie, przez które program sprawdzał sąsiednie miejsca. Nadal szukamy fragmentu tekstu, którego odczyt mogliby niezależnie potwierdzić inni badacze.", "Opublikowaliśmy narzędzie Surface Origin wraz z przykładem, na którym można sprawdzić wynik. Zgłosiliśmy je do Vesuvius Challenge. Jeśli pracujesz z podobnymi skanami lub rozpoznajesz dawne pismo, chętnie porównamy obserwacje."],
 '#about a':['Zobacz na GitHubie ↗'],'footer small':[" Carbon Memory"],'footer h2':["Kontakt"]};
@@ -45,7 +45,7 @@ function setLanguage(){
 import './sections.js';
 $('#layer').onchange=refresh;
 function localize(){playLabel();$('#reset').ariaLabel=pl?'Przywróć':'Reset'}
-import './layers.js';
+import './layers.js?v=6';
 import './challenges.js';
 import './archive.js';
 refresh();

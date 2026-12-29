@@ -13,6 +13,11 @@ const records = {
   '228 ?': 243, 403: 423, 407: 427, 1425: 1450, 1581: 1605
 };
 
+export function connectionDates(t, id) {
+  return cases(t).filter(c => c.date && (!id || c.parts?.some(([, key]) => key === id)))
+    .map(c => [c.date, c.label, c.title]);
+}
+
 function cases(t) {
   const top = t('Góra', 'Upper part'), bottom = t('Dół', 'Lower part');
   const high = t('Mocne dowody', 'Strong evidence');

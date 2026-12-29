@@ -66,6 +66,16 @@ function changeSave(id,button){
 const heroCopy=[[T('Ocalały rdzeń rozwinięty w całości'),T('Z ocalałego rdzenia odzyskano 1,4 metra papirusu z dolnymi częściami 22 kolumn greckiego tekstu.')],[T('O wadach  ·  księga I'),T('Na końcu zwoju z Oksfordu zachował się tytuł dzieła Filodemosa. Rozwinięto około 70% geometrii.')],[T('O bogach  ·  księga VIII'),T('Kilka wierszy na końcu papirusu wystarczyło, aby ustalić autora i tytuł ósmej księgi traktatu.')],[T('Pierwsze słowo z zamkniętego zwoju'),T('Ślad greckiego słowa oznaczającego purpurę otworzył drogę do odczytania kolejnych kolumn.')]];
 function feature(){
  const d=cards[idx],h=heroCopy[idx];
+ // The fourth featured scroll has no indexed XYZ grids in this release.
+ const teaser=app.querySelector('.atlasTease');
+ const rows=[
+  ['3D','model',L('Obróć zwój','Rotate a scroll')],
+  d.id==='PHercParis4'?['CT','scans',L('Historia TK','Scan history')]:
+    ['XYZ','point',CM.pick('Znajdź punkt','Locate a point','Trova un punto','Situer un point','Punkt finden','Εντοπισμός σημείου')],
+  ['XY','ink',L('Zbadaj pismo','Explore the writing')],
+  ['Δt','time',L('Cofnij czas','Go back in time')]
+ ];
+ teaser.innerHTML=rows.map(([sym,v,label])=>'<a data-view="'+v+'" href="#atlas/'+v+'/'+d.id+'"><span>'+sym+'</span>'+label+icon('next')+'</a>').join('');
  $('hero').innerHTML='<article><div class="kicker">'+h[0]+'</div><h1>'+d.label+'</h1><p>'+h[1]+'</p><div class="inline"><a class="btn" href="'+ln(d)+L('">Obejrzyj zwój ',"\">View scroll ")+icon('arrow')+L('</a><div class="navar"><button class="circle" aria-label="Poprzedni zwój" data-slide="-1">',"</a><div class=\"navar\"><button class=\"circle\" aria-label=\"Previous scroll\" data-slide=\"-1\">")+icon('left')+'</button>0'+(idx+1)+L(' / 04<button class="circle" aria-label="Następny zwój" data-slide="1">'," / 04<button class=\"circle\" aria-label=\"Next scroll\" data-slide=\"1\">")+icon('right')+L('</button></div></div></article><a class="bigpic" aria-label="Obejrzyj bryłę ',"</button></div></div></article><a class=\"bigpic\" aria-label=\"View model of ")+d.label+'" href="'+ln(d)+'/model">'+pic(d.id+'-model.webp',L('Bryła ',"Model ")+d.label,'',false)+L('<span class="sig">Widok modelu · ',"<span class=\"sig\">Model view · ")+[d.alias,d.city].filter(Boolean).join(' / ')+'</span></a>';
 }
 const categories=[['all',T('Wszystkie'),d=>true],['s',T('Zwoje'),d=>d.type===T('Zwój')],['f',T('Fragmenty'),d=>d.type==='Fragment'],['text',T('Odczyt tekstu'),d=>group(d)==='text'],['letters',T('Pierwsze litery'),d=>group(d)==='letters'],['ink',T('Mapy predykcji'),d=>d.seg.some(s=>s[4])],['pc',T('Znany procent'),d=>d.pct],['grand','Grand 2027',d=>d.grand]];
@@ -77,13 +87,8 @@ function home(){
  if(lastGrid!==page){Object.assign(F,defaults);lastGrid=page}
  app.innerHTML=(page==='zbiory'?'<section id="hero" class="hero"></section>':L('<h1 class="kicker">Prywatna półka</h1>',"<h1 class=\"kicker\">Your shelf</h1>"))+'<div class="title"><h2>'+(page==='zbiory'?T('Katalog zwojów'):T('Zapisane obiekty'))+'<span role="status" id="cnt"></span></h2><div class="buttonset">'+[['grid',T('Siatka')],['list',T('Tabela')]].map(([k,t])=>'<button data-mode="'+k+'" title="'+t+'" aria-label="'+t+'">'+icon(k)+'</button>').join('')+'</div></div>'+bits()+'<section id="result"></section>';
  if($('hero')){
+  $('hero').insertAdjacentHTML('afterend','<section class="atlasTease"></section>');
   feature();
-  $('hero').insertAdjacentHTML('afterend','<section class="atlasTease">'+[
-   ['3D','atlas/model/PHerc1667',L('Obróć zwój','Rotate a scroll')],
-   ['XYZ','atlas/point/PHerc1667',CM.pick('Znajdź punkt','Locate a point','Trova un punto','Situer un point','Punkt finden','Εντοπισμός σημείου')],
-   ['XY','atlas/ink/PHerc0172',L('Zbadaj pismo','Explore the writing')],
-   ['Δt','atlas/time',L('Cofnij czas','Go back in time')]
-  ].map(([sym,h,v])=>'<a href="#'+h+'"><span>'+sym+'</span>'+v+icon('next')+'</a>').join('')+'</section>');
  }
  const toggle=document.createElement('button');toggle.className='cm-filter';toggle.id='cm-filters';
  toggle.setAttribute('aria-controls','tags loc access style sort');
@@ -309,7 +314,7 @@ function route(){
    const isAtlas=page==='atlas';
    app.innerHTML='<div class="atlasRoot" aria-live="polite">…</div>';
    const root=app.firstElementChild;
-   import(isAtlas?'./atlas/atlas.js?v=5':'./atlas/updates.js?v=3').then(m=>{
+   import(isAtlas?'./atlas/atlas.js?v=6':'./atlas/updates.js?v=3').then(m=>{
      if(run!==routeRun)return;
      const destroy=isAtlas?m.mountAtlas(root,{cards,events,en:isEN,languageLink}):m.mountUpdates(root,{en:isEN});
      if(typeof destroy==='function')closeAtlas=destroy;

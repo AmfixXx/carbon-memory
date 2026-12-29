@@ -1,4 +1,4 @@
-import {historyPanel} from './evidence.js?v=3';
+import {historyPanel} from './evidence.js?v=6';
 // Rectangles in percentages of the published figures, manually located for navigation.
 // They identify passages, not individual glyph masks or coordinates in CT.
 function passages(t){
@@ -45,9 +45,11 @@ export function mountInk(root,ctx){
   }
  }
  const [key,px,py]=sub.split('~');
- const start=views.find(v=>v.key===key)||views.find(v=>labels[v.f])||views[0];
+ // A date selected on the timeline should open the image published on that day.
+ const recent=views.filter(v=>v.row&&v.key.startsWith('p')).sort((a,b)=>b.row[0].localeCompare(a.row[0]))[0];
+ const start=views.find(v=>v.key===key)||(date<today&&recent)||views.find(v=>labels[v.f])||views[0];
  const alternatives=cards.filter(x=>events.some(e=>e[1]===x.id&&e[0]<=date)||date===today&&x.seg.some(s=>s[3]));
- const strip='<h3>'+t('Obiekty z dostępnymi świadectwami','Objects with evidence')+'</h3><div class="ax-strip">'+alternatives.map(x=>'<a class="'+(x===d?'ax-selected':'')+'" href="'+go('ink',x.id)+'">'+x.label+'</a>').join('')+'</div>';
+ const strip='<details class="ax-fold"><summary>'+t('Obiekty z dostępnymi świadectwami','Objects with evidence')+'</summary><div class="ax-strip">'+alternatives.map(x=>'<a class="'+(x===d?'ax-selected':'')+'" href="'+go('ink',x.id)+'">'+x.label+'</a>').join('')+'</div></details>';
  if(!start){
   historyPanel(root,ctx,true);
   if(date===today&&d.elsewhere.length)root.insertAdjacentHTML('beforeend','<div class="ax-strip">'+d.elsewhere.map(p=>source(p.u,p.c)).join(' ')+'</div>');
@@ -58,7 +60,7 @@ export function mountInk(root,ctx){
  <div class="ax-ink"><div><div class="ax-stage" id="ax-stage"><div id="ax-paper" class="ax-paper"></div></div>
  <div class="ax-header"><div class="inline"><button class="btn" data-z="0.5">−</button><button class="btn" data-z="1">100%</button><button class="btn" data-z="2">+</button></div><code id="ax-coords"></code></div>
  <p class="ax-note">${t('Kliknij obraz, aby wskazać punkt. X i Y liczymy w pikselach tej ilustracji od lewego górnego rogu. Po powiększeniu przewijaj kadr.','Click the image to mark a point. X and Y are pixels of this illustration from the top left. Scroll to pan when zoomed.')}</p></div>
- <aside role="none"><div id="ax-explain"></div><label class="ax-field">${t('Własna notatka · wyłącznie w eksporcie JSON','Personal note · only in the JSON export')}<textarea id="ax-memo" maxlength="3000"></textarea></label><div class="ax-tools"><button class="btn" data-save-point>JSON ↓</button><button class="btn" data-erase>${t('Usuń punkt','Clear point')}</button></div></aside></div>${strip}`;
+ <aside role="none"><div id="ax-explain"></div><details class="ax-fold"><summary>${CM.pick("Notatka i eksport","Note and export","Nota ed esportazione","Note et export","Notiz und Export","Σημείωση και εξαγωγή")}</summary><label class="ax-field">${t('Własna notatka · wyłącznie w eksporcie JSON','Personal note · only in the JSON export')}<textarea id="ax-memo" maxlength="3000"></textarea></label><div class="ax-tools"><button class="btn" data-save-point>JSON ↓</button><button class="btn" data-erase>${t('Usuń punkt','Clear point')}</button></div></details></aside></div>${strip}`;
  const $=s=>root.querySelector(s),paper=$('#ax-paper'),stage=$('#ax-stage'),picker=$('#ax-figure');
  let current,zoom=1,point=null;
  const fit=()=>{

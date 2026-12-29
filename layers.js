@@ -63,31 +63,48 @@ $('#lab').insertAdjacentHTML('afterend',`<section class="block dark" id="maps"><
 <h2>${bi('Co tu przypomina pismo?','What looks like writing here?')}</h2>
 <p>${bi('Na tych ośmiu obrazach widać ten sam fragment papirusu. Kreska, która na jednym z nich przypomina literę, na innym może okazać się częścią długiego włókna. Dlatego porównujemy różne widoki, zanim uznamy ślad za możliwe pismo.','All eight images show the same patch. A mark that looks like a letter in one view may turn out to be part of a long fiber in another. That is why we compare views before proposing a possible trace of ink.')}</p>
 <div class="tabs">${items.map(a=>'<button>'+bi(a[1],a[2])+'</button>').join('')}</div>
-<div class="display"><div id="stack"><img src="field.webp" alt="TK 11"><canvas width="1120" height="630" id="links"></canvas></div>
+<div class="display"><div class="map-image"><div id="stack"><img src="field.webp" alt="TK 11"><canvas width="1120" height="630" id="links"></canvas></div>
+<div class="map-mix" hidden><label for="blend">${bi('Widoczność nakładki','Opacity over CT')}<output for="blend" id="alpha">100%</output></label>
+<div class="mix-track"><button type="button" data-mix="0">${bi('Skan','Scan')} · 0%</button><input type="range" min="0" max="100" value="100" id="blend"><button type="button" data-mix="100">100%</button></div></div></div>
 <div><small id="pos"></small><h3 id="mode"></h3><p id="why"></p><div id="kinds" hidden><div class="tabs"><button aria-pressed="true">${bi('Oba kierunki','Both')}</button><button>${bi('Proste','Vertical')}</button><button>${bi('Ukośne','Diagonal')}</button></div></div><div class="tools"><button id="sequence"></button><button id="advance" aria-label="→">→</button></div>
-<label>${bi('Widoczność nakładki','Opacity over CT')}<output id="alpha">100%</output><input type="range" min="0" max="100" value="100" id="blend"></label></div></div></section>`);
-const box=$('#stack'),canvas=$('#links'),buttons=[...document.querySelectorAll('#maps .tabs button')];
+</div></div></section>`);
+const box=$('#stack'),canvas=$('#links'),buttons=[...document.querySelectorAll('#maps > .tabs button')];
 const planes=items.map(([src],i)=>{
- const img=document.createElement('img');img.alt='';img.loading='lazy';img.src=src||'field.webp';box.append(img);return img
+ if(!i||!src)return null;
+ const img=document.createElement('img');img.alt='';img.loading='lazy';img.src=src;img.dataset.plane=i;
+ box.append(img);return img
 });
+const blend=$('#blend'),base=box.querySelector('img'),mix=$('.map-mix');
+function paint(){
+ const opacity=blend.valueAsNumber/100;
+ $('#alpha').textContent=blend.value+'%';
+ blend.setAttribute('aria-valuetext',blend.value+'%');
+ // Show the exact binary edge mask against a progressively dimmer CT.
+ // At zero the unmodified scan is the only visible layer in every mode.
+ base.style.opacity=current===3?1-.69*opacity:1;
+ planes.forEach((img,j)=>{
+  if(!img)return;
+  const weight=current===7?({3:.68,5:.36,6:.86}[j]||0):Number(j===current);
+  img.style.opacity=opacity*weight;
+  img.style.mixBlendMode=j===3||j===6&&current===7?'screen':'normal';
+ });
+ canvas.style.opacity=current===4?opacity:0;
+ canvas.style.pointerEvents=current===4&&opacity?'auto':'none';
+}
 let current=0,auto=!matchMedia('(prefers-reduced-motion: reduce)').matches,visible=false,last=0,paths;
 function set(i){
- current=i%8;
+ const next=i%items.length;
+ if(next!==current&&next&&blend.valueAsNumber===0)blend.value=100;
+ current=next;
  $('#kinds').hidden=current!==4;
  buttons.forEach((b,j)=>b.ariaPressed=String(j===current));
  $('#pos').textContent='0'+(current+1)+' / 08   ·   1600 × 900';
  $('#mode').innerHTML=bi(items[current][1],items[current][2]);
  $('#why').innerHTML=bi(items[current][3],items[current][4]);
  $('#sequence').innerHTML=auto?bi('Ⅱ Pauza','Ⅱ Pause'):bi('▷ Odtwórz','▷ Play');
- const opacity=+$('#blend').value/100;
- $('#alpha').textContent=Math.round(100*opacity)+'%';
- $('#blend').disabled=!current;
- planes.forEach((img,j)=>{
-  img.style.opacity=opacity*(current===7?({3:.68,5:.36,6:.86}[j]||0):+(j===current&&j!==4));
-  img.style.mixBlendMode=j===3||j===6&&current===7?'screen':'normal';
-  if(j===3)img.style.filter='sepia(1) saturate(8) hue-rotate(125deg)';
- });
- canvas.style.opacity=current===4?opacity:0;canvas.style.pointerEvents=current===4?'auto':'none';
+ mix.hidden=!current;
+ blend.disabled=!current;
+ paint();
  last=performance.now();
  if(current===4&&paths instanceof Uint16Array)draw(0);
  if(current===4&&!paths)paths=fetch('links.bin').then(r=>r.arrayBuffer()).then(buf=>{paths=new Uint16Array(buf);draw(0)});
@@ -95,7 +112,16 @@ function set(i){
 buttons.forEach((b,i)=>b.onclick=()=>{auto=false;set(i)});
 $('#sequence').onclick=()=>{auto=!auto;set(current)};
 $('#advance').onclick=()=>{auto=false;set(current+1)};
-$('#blend').oninput=()=>{auto=false;set(current)};
+function stopPlayback(){
+ if(!auto)return;
+ auto=false;
+ $('#sequence').innerHTML=bi('▷ Odtwórz','▷ Play');
+}
+blend.onpointerdown=stopPlayback;
+blend.oninput=()=>{stopPlayback();paint()};
+for(const b of mix.querySelectorAll('[data-mix]'))b.onclick=()=>{
+ blend.value=b.dataset.mix;stopPlayback();paint();
+};
 let gl,graph,camera,turn=0,drag=null,kind=0;
 const kinds=[...document.querySelectorAll('#kinds button')];
 kinds.forEach((b,j)=>b.onclick=()=>{

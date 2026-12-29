@@ -151,6 +151,7 @@ function render(panel,ctx,idx,i,q,bounds){
  panel.className='pt-root';
  panel.innerHTML=`<div class="pt-intro"><h2>${pName}</h2><div class="pt-tools"><a href="#demo" class="link">${demoLink}</a><a class="link" href="${model}">${pickLabel} ↗</a></div></div>
  <div class="pt-example"></div>
+ <details class="pt-search-options" open><summary>${p('Wpisz własny punkt','Enter your own point','Inserisci un punto','Saisir un autre point','Eigenen Punkt eingeben','Εισαγωγή σημείου')}</summary>
  <form class="pt-find">
   <div class="pt-volume"><b>${esc(card.label)} · ${map.vol}</b><span>XYZ · ${p('woksele','voxels','voxel','voxels','Voxel','βόξελ')} · L0 · ${fmt(map.um)} μm</span></div>
   ${limits.map((lim,k)=>`<label>${'XYZ'[k]}<input name="${'xyz'[k]}" required inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="pt-limit" maxlength="24"></label>`).join('')}
@@ -158,6 +159,7 @@ function render(panel,ctx,idx,i,q,bounds){
  </form>
  <div id="pt-limit">${limits.map(s=>'<span>'+s+'</span>').join('')}</div>
  ${grand?'<p class="ax-note">'+esc(ctx.t('Indeks pomija jedną trzecią zakresu Z o najniższych wartościach. Może zawierać punkty z obszaru oceny 3D Ink. Nie używaj go do treningu modeli w tym konkursie.','This index omits the lowest third of Z. It may include points reserved for 3D Ink evaluation. Do not use it to train models for that prize.'))+'</p>':''}
+ </details>
  <div role="alert" class="pt-error"></div>
  <div class="pt-results"></div>`;
  const get=s=>panel.querySelector(s),form=get('form'),result=get('.pt-results'),error=get('.pt-error');
@@ -168,6 +170,9 @@ function render(panel,ctx,idx,i,q,bounds){
   const candidates=plan(idx,bounds,xyz);
   const ceiling=fmt(Math.ceil(candidates.reduce((n,a)=>n+a.bytes,0)/1e4)/100,2);
   const demo=id==='PHerc0500P2'&&demoXYZ.every((x,j)=>x===xyz[j])&&(winner||rec.sample_index===30967);
+  const options=get('.pt-search-options');
+  options.classList.toggle('optional',demo);
+  options.open=!demo;
   const intro=get('.pt-example');
   get('a[href="#demo"]').hidden=!!demo&&!winner;
   intro.innerHTML=demo?(winner?`<div role="status"><strong>✓ ${demoAnswer} · ${rowLabel} ${winner.grid.nearest.row} · ${colLabel} ${winner.grid.nearest.col}</strong><p>${demoSummary}</p><code>20250611153346 → ${esc(rec.segment.slice(0,14))}</code></div>`:`<div><strong>${demoQuestion}</strong><p>${demoText}</p></div><button class="btn" type="button" data-demo>${allLabel} · ≤ ${ceiling} MB</button><span class="pt-live" role="status"></span>`):'';

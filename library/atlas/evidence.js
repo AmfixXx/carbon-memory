@@ -1,6 +1,6 @@
 import {slices} from './slices.js';
 const dateFromId=id=>id.slice(0,4)+'-'+id.slice(4,6)+'-'+id.slice(6,8);
-const chip=(v,k)=>'<div><strong>'+v+'</strong><span>'+k+'</span></div>';
+const chip=(v,k)=>'<div><span>'+k+'</span> <strong>'+v+'</strong></div>';
 const jump=(ctx,view,id,text)=>'<a class="btn" href="'+ctx.go(view,id)+'">'+text+' ↗</a>';
 const msg=s=>'<div class="fact">'+s+'</div>';
 function datesTo(ctx,d){return publications(ctx.events,ctx.t).filter(e=>e[1]===d.id&&e[0]<=ctx.date)}
@@ -13,7 +13,7 @@ export function publications(events,t){
 export function historyPanel(root,ctx,ink=false){
  const {date,today,t,card:d,events,go,dateText,esc,source}=ctx;
  const p=CM.pick;
- const related=publications(events,t).filter(e=>e[1]===d.id);
+ const related=(ink?events:publications(events,t)).filter(e=>e[1]===d.id).sort((a,b)=>b[0].localeCompare(a[0]));
  const seen=related.filter(e=>e[0]<=date);
  const next=related.filter(e=>e[0]>date).at(-1);
  const scans=d.scans.map(s=>dateFromId(s[0])).filter(x=>x<=date).sort();
@@ -38,11 +38,9 @@ export function historyPanel(root,ctx,ink=false){
 }
 
 export function mountTime(root,ctx){
- const {t,date,today,card,cards,events,dateText,go,source,esc,setDate,csv}=ctx;
+ const {t,date,today,card,cards,events,dateText,go,source,esc,csv}=ctx;
  const near=publications(events,t).filter(e=>!card||card.id===e[1]);
  const rows=near.filter(e=>e[0]<=date);
- const future=near.filter(e=>e[0]>date).at(-1);
- const earlier=rows.find(e=>e[0]<date);
  const objects=new Set(rows.map(e=>e[1]));
  const mapping=new Map(cards.map(d=>[d.id,d]));
  const progress=id=>{
@@ -63,14 +61,14 @@ export function mountTime(root,ctx){
   return day<'2026-10-01'?d.title:d.by;
  };
  root.innerHTML=`<div class="ax-header"><h2>${t('Co już wtedy ogłoszono?','What had been announced?')}</h2><button class="btn" data-export>CSV ↓</button></div>
- <p class="ax-note">${t('Zestawienie obejmuje 21 wpisów, w tym 4 pomiary z czerwca 2024 r. Suwak odcina późniejsze ogłoszenia. Daty w identyfikatorach skanów nie oznaczają dat udostępnienia. Odsetki dotyczą rozwinięcia, kreska oznacza brak oszacowania.','This timeline covers 21 entries, including four measurements from June 2024. The slider hides later announcements. Scan IDs do not establish release dates. Percentages refer to virtual unwrapping. A dash means no estimate.')}</p>
+ <details class="ax-fold"><summary>${CM.pick('Jak czytać oś czasu','Reading the timeline','Come leggere la cronologia','Lire la chronologie','Die Zeitleiste lesen','Πώς διαβάζεται το χρονολόγιο')}</summary><p class="ax-note">${t('Zestawienie obejmuje 21 wpisów, w tym 4 pomiary z czerwca 2024 r. Suwak odcina późniejsze ogłoszenia. Daty w identyfikatorach skanów nie oznaczają dat udostępnienia. Odsetki dotyczą rozwinięcia, kreska oznacza brak oszacowania.','This timeline covers 21 entries, including four measurements from June 2024. The slider hides later announcements. Scan IDs do not establish release dates. Percentages refer to virtual unwrapping. A dash means no estimate.')}</p></details>
  <div class="ax-counters">${chip(rows.length,t('Ogłoszone wydarzenia','Published events'))+chip(objects.size,t('Obiekty z wpisem','Objects with events'))+chip(rows.length?dateText(rows[0][0]):'—',t('Ostatni wpis','Last event'))}</div>
- <div class="inline">${earlier?'<button class="btn" data-when="'+earlier[0]+'">← '+t('Wcześniejszy wpis','Earlier event')+'</button>':''}
- ${future?'<button class="btn" data-when="'+future[0]+'">'+t('Kolejny wpis','Next event')+' →</button>':''}
- ${card?jump(ctx,'time','all',t('Cała historia','Full timeline')):''}</div>
+ ${card?'<div class="inline"><a class="link" href="'+go('time','all')+'">'+t('Cała historia','Full timeline')+' →</a></div>':''}
  <div class="ax-line">${rows.map(([day,id,title,f,url])=>{
    const d=mapping.get(id);
-   return '<article><time>'+dateText(day)+'</time><div><a href="'+go('time',id)+'"><b>'+d.label+'</b></a><h3>'+esc(title)+'</h3><span>'+esc(summary(day,d,title))+'</span></div><div class="ax-actions">'+source(url,t('Publikacja','Source'))+(f?'<a class="link" href="'+go('ink',id)+'">'+t('Atrament','Ink map')+' ↗</a>':'')+'</div></article>'
+   const image=day===rows[0][0]&&id!=='PHercParis4'&&f&&d.photos.find(photo=>photo.f===f);
+   const thumb=image?'<a class="ax-thumb" href="'+go('ink',id,day)+'"><img loading="lazy" src="media/'+esc(f)+'" alt="'+esc(d.label+' · '+image.c)+'"></a>':'';
+   return '<article data-day="'+day+'" class="'+(day===rows[0][0]?'ax-recent':'')+'"><time datetime="'+day+'">'+dateText(day)+'</time><div><a href="'+go('time',id,day)+'"><b>'+d.label+'</b></a><h3>'+esc(title)+'</h3>'+thumb+'<span>'+esc(summary(day,d,title))+'</span></div><div class="ax-actions">'+source(url,t('Publikacja','Source'))+(f?'<a class="link" href="'+go('ink',id,day)+'">'+t('Atrament','Ink map')+' ↗</a>':'')+'</div></article>'
  }).join('')||msg(t('Brak wpisów do wybranej daty. Nie rozstrzyga to o braku badań.','No events by this date. Work may still have taken place.'))}</div>
  ${objects.size?'<h3>'+t('Znane wtedy oszacowania','Unwrapping estimates at the selected date')+'</h3><div class="ax-strip">'+[...objects].map(id=>'<a href="'+go('gaps',id)+'">'+mapping.get(id).label+' · <b>'+progress(id)+'</b></a>').join('')+'</div>':''}`;
  for(const b of root.querySelectorAll('[data-when]'))b.onclick=()=>setDate(b.dataset.when);
@@ -80,23 +78,29 @@ export function mountScans(root,ctx){
  const {t,en,esc,card:d,date,dateText,source,setDate,sub,setSub,csv,cards,go}=ctx;
  const scans=d.scans.filter(s=>dateFromId(s[0])<=date).sort((a,b)=>a[0].localeCompare(b[0]));
  const n=v=>Number(v).toLocaleString(CM.locale,{maximumFractionDigits:3});
- const preview=s=>date===ctx.today?slices[d.id+'-'+s[0]]:null;
+ const preview=s=>slices[d.id+'-'+s[0]];
+ const currentPreview=CM.pick('Współczesny podgląd ze skanu','Present-day preview of this scan','Anteprima attuale della scansione','Aperçu actuel du scan','Heutige Scanvorschau','Σημερινή προεπισκόπηση σάρωσης');
  const label=s=>(preview(s)?'▧ ':'')+dateText(dateFromId(s[0]))+' · '+(s[1]?n(s[1])+' µm':'—')+' · '+s[0].slice(8);
  const more=cards.filter(x=>x.scans.filter(s=>dateFromId(s[0])<=date).length>1);
  const note=t('Daty odczytano z identyfikatorów pomiaru VC. To techniczna historia skanowania, niezależna od dat publikacji. Jeden obiekt może mieć kilka pomiarów z tego samego dnia.','Dates come from VC scan identifiers. This technical acquisition history is separate from release dates. One object can have several scans on the same day.');
- root.innerHTML='<div class="ax-header"><h2>'+t('Porównaj skanowania','Compare scans')+'</h2>'+source(d.links[0][1],'VC · '+d.label)+'</div><p class="ax-note">'+note+'</p><div class="ax-scans"></div><div class="ax-smalltitle">'+t('Obiekty z wieloma pomiarami','Objects with multiple scans')+'</div><div class="ax-strip">'+more.map(x=>'<a class="'+(x===d?'ax-selected':'')+'" href="'+go('scans',x.id)+'">'+x.label+'</a>').join('')+'</div>';
+ root.innerHTML='<div class="ax-header"><h2>'+t('Porównaj skanowania','Compare scans')+'</h2>'+source(d.links[0][1],'VC · '+d.label)+'</div><div class="ax-scans"></div><p class="ax-note">'+note+'</p><details class="ax-fold"><summary>'+t('Obiekty z wieloma pomiarami','Objects with multiple scans')+'</summary><div class="ax-strip">'+more.map(x=>'<a class="'+(x===d?'ax-selected':'')+'" href="'+go('scans',x.id)+'">'+x.label+'</a>').join('')+'</div></details>';
  const box=root.querySelector('.ax-scans');
  if(!scans.length){
   box.innerHTML=msg(d.scans.length?t('Do tego dnia nie ma pomiaru z datowanym ID.','No dated scan ID by this day.'):t('Archiwum starszego typu. Brak identyfikatorów w tym zestawieniu.','Legacy archive. No dated IDs here.'))+
    (d.scans.length?'<button class="btn">'+t('Pokaż pierwszy pomiar','Show first scan')+'</button>':source(d.links.find(x=>x[0].includes('volpkg'))?.[1]||d.links[0][1],t('Archiwum','Archive')));
-  if(box.querySelector('button'))box.querySelector('button').onclick=()=>setDate(dateFromId(d.scans[0][0]));
+  if(box.querySelector('button'))box.querySelector('button').onclick=()=>setDate(d.scans.map(s=>dateFromId(s[0])).sort()[0]);
   return;
  }
  const ids=sub.split('~');
  const pick=ids.map(x=>scans.find(s=>s[0]===x));
  const images=scans.filter(preview);
- const preferred=images.length>=2?images:scans;
- const sel=[pick[0]||preferred[0],pick[1]||preferred.at(-1)];
+ const preferred=date===ctx.today&&images.length>=2?images:scans;
+ const latestDay=dateFromId(scans.at(-1)[0]);
+ const group=scans.filter(s=>dateFromId(s[0])===latestDay);
+ // On phones the first tile is the one visible while dragging.
+ const focus=date===ctx.today?preferred.at(-1):group.at(-1);
+ const other=date===ctx.today?preferred[0]:preferred.at(-2)||focus;
+ const sel=[pick[0]||focus,pick[1]||other];
  if(scans.length>1&&sel[0]===sel[1])sel[1]=scans.find(s=>s!==sel[0]);
  const field=(k,v)=>'<div><span>'+k+'</span><b>'+esc(v)+'</b></div>';
  function tile(s,i){
@@ -104,15 +108,15 @@ export function mountScans(root,ctx){
   const imageURL='atlas/ct/'+d.id+'-'+id+'.webp';
   return '<section><label>'+String.fromCharCode(65+i)+' · '+t('Wybierz pomiar','Select a scan')+
    '<select data-slot="'+i+'">'+scans.map((a,j)=>'<option value="'+j+'" '+(a===s?'selected':'')+'>'+label(a)+'</option>').join('')+'</select></label>'+
-   (cut?'<a class="ax-cut" target="_blank" rel="noopener" href="'+imageURL+'"><img src="'+imageURL+'" alt="'+d.label+' · XY · '+cut.vol+'"><b>'+n(px)+' µm ↗</b></a><small>XY · Z '+cut.z+' / '+cut.depth+' · L5 · '+source(cut.source+'.zarray',cut.vol)+'</small>':
-   '<div class="ax-pixel" style="--step:'+Math.min(96,Math.max(3,px*3))+'px"><strong>'+n(px)+' µm</strong><small>'+t('Schemat próbkowania','Sampling diagram')+'</small></div>')+
+   (cut?(date!==ctx.today?'<small class="ax-preview-now">'+currentPreview+'</small>':'')+'<a class="ax-cut" target="_blank" rel="noopener" href="'+imageURL+'"><img src="'+imageURL+'" alt="'+d.label+' · XY · '+cut.vol+'"><b>'+n(px)+' µm ↗</b></a><small>XY · Z '+cut.z+' / '+cut.depth+' · L5 · '+source(cut.source+'.zarray',cut.vol)+'</small>':
+   '<p class="ax-unavailable">'+CM.pick('Brak przekroju TK dla tego pomiaru.','No CT preview for this scan.','Nessuna anteprima TC per questa scansione.','Aucun aperçu pour ce scan.','Für diesen Scan liegt keine CT-Vorschau vor.','Δεν υπάρχει προεπισκόπηση για αυτή τη σάρωση.')+(px?' · '+n(px)+' µm':'')+'</p>')+
    field('ID',id)+field(t('Ośrodek','Facility'),loc||'—')+field(t('Energia','Energy'),energy?n(energy)+' keV':'—')+field(t('Piksele na 1 mm','Pixels per mm'),px?n(1000/px):'—')+(date===ctx.today?field(t('ID wolumenów','Volume IDs'),vols.join(' · ')||'—'):'')+'</section>';
  }
  function render(){
   const [a,b]=sel;
   const ratio=a[1]&&b[1]?Math.max(a[1],b[1])/Math.min(a[1],b[1]):null;
   const duo=scans.length>1;
-  box.innerHTML='<div class="ax-compare">'+tile(a,0)+(duo?tile(b,1):'<section>'+msg(t('Tylko jeden pomiar w tym przedziale.','Only one scan in this interval.'))+'</section>')+'</div>'+
+  box.innerHTML='<div class="ax-compare'+(duo?'':' single')+'">'+tile(a,0)+(duo?tile(b,1):'')+'</div>'+
    msg((duo&&ratio?'<b>'+n(ratio)+'×</b> · '+t('stosunek wielkości pikseli. ','pixel pitch ratio. '):'')+t('Podano wielkość piksela w skanie źródłowym. Mniejszy piksel nie gwarantuje lepszej widoczności pisma.','Pixel sizes refer to the original scans. Smaller pixels do not guarantee clearer writing.')+
    (sel.some(preview)?' '+t('▧ oznacza środkowy przekrój XY wybranego wolumenu na poziomie 5. Kontrast dobrano osobno. Widoki nie są dopasowane przestrzennie i mogą obejmować inne części papirusu.','▧ marks the central XY slice of a selected volume at level 5. Contrast is adjusted separately. Views are not spatially registered and can show different parts of the papyrus.')+' '+source('atlas/ct/sources.csv','© VC · CSV'):''))+
    (d.id==='PHercParis4'&&date===ctx.today?'<div class="inline">'+d.elsewhere.filter(p=>/^image[56]/.test(p.f)).map(p=>source(p.u,p.c)).join('')+'</div>':'')+
@@ -148,7 +152,7 @@ export function mountCoverage(root,ctx){
  '</p><div class="ax-strip">'+states.map((s,i)=>!historic||i===0||i===2||i===4?'<span class="ax-ev ax-e'+i+'">'+s+' · '+grid.filter(x=>x.type===i).length+'</span>':'').join('')+'</div><div class="ax-grid">'+grid.map(({x,type})=>'<a class="ax-e'+type+(x===d?' chosen':'')+'" title="'+esc(x.label+' · '+states[type])+'" aria-label="'+esc(x.label+' · '+states[type])+'" href="'+go('gaps',x.id)+'">'+esc(x.label.replace('PHerc. ',''))+'</a>').join('')+'</div>';
  all.querySelector('[data-export]').onclick=()=>csv('coverage-'+date+'.csv',[['as_of','id','documentation','volumes','segments','preview_links','source'],...report]);
  if(historic){
-  mapBox.innerHTML=msg(t('Brak datowanych map 3D dla tego dnia. Poniżej widać tylko stan potwierdzony wybranymi publikacjami.','No dated 3D map for this day. The index below uses only selected published events.'))+jump(ctx,'time',d.id,t('Wydarzenia','Events'))+' '+evidence.map(e=>source(e[4],e[0]+' · '+e[2])).join(' ');
+  mapBox.innerHTML=(evidence.length?'<div class="ax-history-list">'+evidence.map(e=>'<p>'+source(e[4],e[0]+' · '+e[2])+'</p>').join('')+'</div>':'')+msg(t('Brak datowanych map 3D dla tego dnia. Poniżej widać tylko stan potwierdzony wybranymi publikacjami.','No dated 3D map for this day. The index below uses only selected published events.'))+jump(ctx,'time',d.id,t('Wydarzenia','Events'));
   return;
  }
  const windings=new Map();
