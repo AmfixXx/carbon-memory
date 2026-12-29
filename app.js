@@ -1,12 +1,14 @@
-import {ash,scrollModel} from './scroll.js';
+import {ash} from './ash.js';
+import {scrollModel} from './scroll.js?v=3';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,pl=false,step=0;
 import {create} from './papyrus.js';
+try{paused||=localStorage.getItem('cm-pause')==='yes'}catch{}
 ash($('#home'),()=>paused);const hero=scrollModel($('#viewer'),()=>paused),lab=create($('#labview'),false,()=>false);
 const slider=all('aside input');function refresh(){lab.update(...slider.map(s=>{s.previousElementSibling.value=s.value+'%';return s.value/100}),+$("#layer").value)}
 slider.forEach(s=>s.oninput=refresh);$('#restart').onclick=()=>{$("#layer").value=0;slider.forEach(s=>s.value=s.defaultValue);lab.reset();refresh()};$('#reset').onclick=hero.reset;
-function playLabel(){$('#pause').textContent=paused?'▷':'Ⅱ';$('#pause').ariaLabel=paused?(pl?'Wznów':'Play'):(pl?'Pauza':'Pause')}playLabel();$('#pause').onclick=()=>{paused=!paused;playLabel()};
-$('#menu').onclick=()=>$('nav').classList.toggle('open');$('nav').onclick=()=>$('nav').classList.remove('open');
+function playLabel(){$('#pause').textContent=paused?'▷':'Ⅱ';$('#pause').ariaLabel=paused?(pl?'Wznów':'Play'):(pl?'Pauza':'Pause')}playLabel();$('#pause').onclick=()=>{paused=!paused;playLabel();try{localStorage.setItem('cm-pause',paused?'yes':'no')}catch{}};
+
 const examples=['luke-submission.webp','przekroj.png','field.webp','luke-boxes.webp'];
 const stages=[["A missing piece", "A single curve might be part of several letters. Which readings still fit?"], ["A false join", "Two strokes seem to meet. What if one belongs to the page underneath?"], ["A convincing shape", "If the same shape appears all along a fiber, could we be seeing the papyrus itself?"], ["One writer, many shapes", "Even the same scribe can write a letter differently. What features recur across the line?"]];
 const etapy=[["Brakujący kawałek", "Ocalał tylko łuk. Do ilu różnych liter mógł należeć?"], ["Pozorne połączenie", "Dwie kreski tworzą kąt. A jeśli jedna z nich jest na stronie pod spodem?"], ["Złudzenie", "Ten sam kształt powtarza się wzdłuż włókna. Może patrzymy na sam papirus?"], ["Charakter pisma", "Nawet jeden skryba pisze tę samą literę na kilka sposobów. Po czym poznać jego rękę w całym wierszu?"]];
@@ -30,7 +32,15 @@ const labels={
 '#about small':[' Wyniki badań'],'#about h2':['Co już wiemy?'],'#about h3':["Co udostępniliśmy"],'#about p':["Na jednym fragmencie ustaliliśmy, gdzie przy cyfrowym rozwijaniu najłatwiej pomylić sąsiednie warstwy. Na mapach dwóch innych papirusów skorygowaliśmy przesunięcie, przez które program sprawdzał sąsiednie miejsca. Nadal szukamy fragmentu tekstu, którego odczyt mogliby niezależnie potwierdzić inni badacze.", "Opublikowaliśmy narzędzie Surface Origin wraz z przykładem, na którym można sprawdzić wynik. Zgłosiliśmy je do Vesuvius Challenge. Jeśli pracujesz z podobnymi skanami lub rozpoznajesz dawne pismo, chętnie porównamy obserwacje."],
 '#about a':['Zobacz na GitHubie ↗'],'footer small':[" Carbon Memory"],'footer h2':["Kontakt"]};
 const translations=Object.entries(labels).flatMap(([s,list])=>all(s).flatMap(e=>[...e.childNodes].filter(t=>t.nodeType===3&&t.textContent.trim())).map((t,i)=>[t,t.textContent,list[i]]));
-$('#lang').onclick=()=>{pl=!pl;document.documentElement.lang=pl?'pl':'en';$('#lang').textContent=pl?'PL / EN':'EN / PL';$('#library').href=pl?'library/':'library/?lang=en';translations.forEach(([t,en,pol])=>t.textContent=pl?pol:en);show();localize()};
+function setLanguage(){
+ pl=CM.code==='pl';
+ $('#library').href='library/?lang='+CM.code;
+ if(pl)translations.forEach(([t,en,pol])=>t.textContent=pol);
+ show();localize();
+ document.title='Carbon Memory · '+CM.pick('Herkulanum','Herculaneum','Ercolano','Herculanum','Herculaneum','Ηράκλειο');
+ CM.start();
+ document.querySelector('meta[name=description]').content=$('.intro p').textContent;
+}
 
 import './sections.js';
 $('#layer').onchange=refresh;
@@ -39,10 +49,10 @@ import './layers.js';
 import './challenges.js';
 import './archive.js';
 refresh();
-if(new URLSearchParams(location.search).get('lang')==='en')$('#library').href='library/?lang=en';else $('#lang').click();
+setLanguage();
 const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('seen');observer.unobserve(e.target)}}),{threshold:0.06});
 all('.hist, .display, .comparison, .bend, #plans .cols>div,.block>h2,article,.console,.labgrid,#project>div,#proof img,.stat,.two>div,footer h2').forEach(el=>{el.classList.add('enter');observer.observe(el)});
 
 
-import {letters} from './letters.js';
+import {letters} from './letters.js?v=3';
 letters(()=>paused);

@@ -54,7 +54,7 @@ function button(text, name) {
 export function mountUpdates(root, {en = false} = {}) {
   const lifecycle = new AbortController();
   const L = (pl, english) => en ? english : pl;
-  const format = new Intl.DateTimeFormat(en ? 'en-GB' : 'pl-PL', {
+  const format = new Intl.DateTimeFormat(CM.locale, {
     day:'numeric', month:'short', year:'numeric', timeZone:'UTC'
   });
   const date = iso => format.format(new Date(iso));
@@ -71,7 +71,7 @@ export function mountUpdates(root, {en = false} = {}) {
     'Vesuvius Challenge announcements and changes to the scan catalogue. Articles are dated by publication.'
   ));
   const layout = node('div','vu-layout');
-  const sidebar = node('aside','vu-aside');
+  const sidebar = node('div','vu-aside');
   const feed = node('section','vu-feed');
   page.append(node('div','kicker','Vesuvius Challenge'),title,intro,layout);
   layout.append(sidebar,feed);
@@ -227,7 +227,7 @@ export function mountUpdates(root, {en = false} = {}) {
         L('Dostępna jest lokalna lista komunikatów.','The local list of announcements is available.')));
     }
     if (missed.length < 2) {
-      const clock = new Intl.DateTimeFormat(en?'en-GB':'pl-PL',{hour:'2-digit',minute:'2-digit',timeZone:'UTC'});
+      const clock = new Intl.DateTimeFormat(CM.locale,{hour:'2-digit',minute:'2-digit',timeZone:'UTC'});
       const now = new Date();
       stamps.textContent = L('Sprawdzono','Checked')+' '+date(now)+' · '+clock.format(now)+' UTC';
     }

@@ -1,3 +1,4 @@
+import {historyPanel} from './evidence.js?v=3';
 // Rectangles in percentages of the published figures, manually located for navigation.
 // They identify passages, not individual glyph masks or coordinates in CT.
 function passages(t){
@@ -47,17 +48,16 @@ export function mountInk(root,ctx){
  const alternatives=cards.filter(x=>events.some(e=>e[1]===x.id&&e[0]<=date)||date===today&&x.seg.some(s=>s[3]));
  const strip='<h3>'+t('Obiekty z dostępnymi świadectwami','Objects with evidence')+'</h3><div class="ax-strip">'+alternatives.map(x=>'<a class="'+(x===d?'ax-selected':'')+'" href="'+go('ink',x.id)+'">'+x.label+'</a>').join('')+'</div>';
  if(!start){
-  root.innerHTML='<h2>'+t('Mapa atramentu','Ink map')+'</h2><p class="fact">'+
-  (rows.length?t('Odczyty i obrazy dla tego zwoju udostępnia wydawca.','Readings and illustrations for this roll are available at source.'):t('Brak datowanej ilustracji w tym zestawieniu. Brak ilustracji nie wyklucza pisma.','No dated illustration here. This does not rule out writing.'))+'</p>'+
-   rows.map(e=>'<p>'+dateText(e[0])+' · '+source(e[4],e[2])+'</p>').join('')+
-   (date===today?'<div class="ax-strip">'+d.elsewhere.map(p=>source(p.u,p.c)).join(' ')+'</div>':'')+strip;
+  historyPanel(root,ctx,true);
+  if(date===today&&d.elsewhere.length)root.insertAdjacentHTML('beforeend','<div class="ax-strip">'+d.elsewhere.map(p=>source(p.u,p.c)).join(' ')+'</div>');
+  if(alternatives.some(x=>x!==d))root.insertAdjacentHTML('beforeend',strip);
   return;
  }
  root.innerHTML=`<div class="ax-header"><h2>${t('Mapa atramentu','Ink map')}</h2><select id="ax-figure" aria-label="${t('Ilustracja','Figure')}">${views.map(x=>'<option value="'+x.key+'">'+names[x.type]+' · '+esc(x.c)+'</option>').join('')}</select></div>
  <div class="ax-ink"><div><div class="ax-stage" id="ax-stage"><div id="ax-paper" class="ax-paper"></div></div>
  <div class="ax-header"><div class="inline"><button class="btn" data-z="0.5">−</button><button class="btn" data-z="1">100%</button><button class="btn" data-z="2">+</button></div><code id="ax-coords"></code></div>
  <p class="ax-note">${t('Kliknij obraz, aby wskazać punkt. X i Y liczymy w pikselach tej ilustracji od lewego górnego rogu. Po powiększeniu przewijaj kadr.','Click the image to mark a point. X and Y are pixels of this illustration from the top left. Scroll to pan when zoomed.')}</p></div>
- <aside><div id="ax-explain"></div><label class="ax-field">${t('Własna notatka · wyłącznie w eksporcie JSON','Personal note · only in the JSON export')}<textarea id="ax-memo" maxlength="3000"></textarea></label><div class="ax-tools"><button class="btn" data-save-point>JSON ↓</button><button class="btn" data-erase>${t('Usuń punkt','Clear point')}</button></div></aside></div>${strip}`;
+ <aside role="none"><div id="ax-explain"></div><label class="ax-field">${t('Własna notatka · wyłącznie w eksporcie JSON','Personal note · only in the JSON export')}<textarea id="ax-memo" maxlength="3000"></textarea></label><div class="ax-tools"><button class="btn" data-save-point>JSON ↓</button><button class="btn" data-erase>${t('Usuń punkt','Clear point')}</button></div></aside></div>${strip}`;
  const $=s=>root.querySelector(s),paper=$('#ax-paper'),stage=$('#ax-stage'),picker=$('#ax-figure');
  let current,zoom=1,point=null;
  const fit=()=>{

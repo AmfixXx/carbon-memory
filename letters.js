@@ -1,5 +1,5 @@
 // A single drawing loop for the visible letters. No mouse targets over page controls.
-export function letters(paused){
+export function letters(paused,field=null){
  const alphabet=Array.from('πΩφαΣδλΘΨβΓρξΔμωΠηΛκχζ');
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const sample=document.createElement('canvas');
@@ -29,10 +29,11 @@ export function letters(paused){
   }
  });
  let index=0,clock=0;
- for(const section of document.querySelectorAll('#home,.block,footer')){
+ for(const section of field?[field]:document.querySelectorAll('#home,.block,footer')){
   section.classList.add('letter-field');
   for(const slot of ['left','right','extra']){
-   const hero=section.id==='home';
+   const hero=section.id==='home'||section===field;
+   if(field&&slot!=='right')continue;
    if(hero&&slot==='left'||!hero&&slot==='extra'&&!section.matches('#research,#proof,#plans,#history,#lab,#maps,#tour'))continue;
    const c=document.createElement('canvas');
    c.className='greek '+slot;c.setAttribute('aria-hidden','true');
@@ -46,7 +47,7 @@ export function letters(paused){
   }
  }
  function hit(e){
-  if(paused()&&!motion.matches)return;
+  if(paused()||motion.matches)return;
   for(const g of active){
    if(g.hit!==null)continue;
    const box=g.c.getBoundingClientRect();
@@ -86,7 +87,7 @@ export function letters(paused){
   requestAnimationFrame(loop);
   if(now-last<33)return;
   const dt=Math.min(60,now-last);last=now;
-  if(!paused()||motion.matches)clock+=dt;
+  if(!paused()&&!motion.matches)clock+=dt;
   for(const g of active){
    if((paused()||motion.matches)&&g.visible===false&&g.hit===null)continue;
    paint(g);g.visible=false;

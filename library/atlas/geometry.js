@@ -172,7 +172,7 @@ export function mountGeometry(root, card, {en=false,date=deadline,sub='',setSub}
     const model=mesh(bin,item,pixels)
     const btn=(name,label,caption=label)=>'<button type="button" data-geo="'+name+'" title="'+caption+'" aria-label="'+caption+'">'+label+'</button>'
     host.className='geo-view'
-    host.innerHTML='<div class="geo-head"><h3>'+t('Geometria 3D','3D geometry')+'</h3><div class="geo-tabs">'+btn('body',t('Bryła','Body'))+(map?btn('map',t('Powierzchnie','Surfaces')):'')+'</div></div>'+
+    host.innerHTML='<div class="geo-head"><h2>'+t('Geometria 3D','3D geometry')+'</h2><div class="geo-tabs">'+btn('body',t('Bryła','Body'))+(map?btn('map',t('Powierzchnie','Surfaces')):'')+'</div></div>'+
       '<div class="geo-stage"><canvas tabindex="0" aria-label="'+t('Obracaj strzałkami. Powiększaj klawiszami plus i minus.','Rotate with arrow keys. Zoom with plus and minus.')+'"></canvas><div class="geo-marker"></div><div class="geo-status" role="status"></div><div class="geo-zoom">'+
       btn('out','−',t('Oddal','Zoom out'))+btn('in','+',t('Przybliż','Zoom in'))+btn('reset','↺',t('Przywróć widok','Reset view'))+'</div></div>'+
       '<div class="geo-toolbar"><div class="geo-poses">'+btn('front',t('Wzdłuż','Side'))+btn('end',t('Od czoła','End'))+btn('other',t('Z góry','Top'))+btn('fit',t('Dopasuj do próbek','Fit samples'))+'</div><small>'+t('Przeciągnij, aby obrócić. Shift lub dwa palce przesuwają widok.','Drag to rotate. Shift or two fingers to pan.')+'</small></div>'+
@@ -305,14 +305,14 @@ export function mountGeometry(root, card, {en=false,date=deadline,sub='',setSub}
       statusBar.textContent=''
       const mark=$('.geo-marker')
       if(surface){
-        mark.textContent=map.vol+' · '+map.um.toLocaleString(en?'en':'pl')+' µm · '+map.segments.length+'/'+card.seg.length+' '+t('segm.','seg.')
+        mark.textContent=map.vol+' · '+map.um.toLocaleString(CM.locale)+' µm · '+map.segments.length+'/'+card.seg.length+' '+t('segm.','seg.')
         tips.textContent=t('Punkty pochodzą z publicznych siatek segmentów w jednym wolumenie TK. Ramka wyznacza granice wolumenu, sześć kolorów powtarza się między segmentami. Puste miejsce oznacza brak pokazanych próbek. Nie rozstrzyga, czy dany obszar rozwinięto.',
           'Points sample public segment grids from one CT volume. The frame bounds the volume and six colours repeat across segments. Blank space means no samples are shown there. The area may still have been unwrapped.')
         if(card.grand)tips.textContent+=' '+t('Pominięto segmenty sięgające zastrzeżonej górnej trzeciej części Z.','Segments reaching the reserved upper third of Z are omitted.')
         if(selected()>=0)tips.textContent+=' '+t('Wybrany segment ma kolor złoty i jest widoczny przez pozostałe.','The selected segment is gold and remains visible through the others.')
         traceZ()
       }else{
-        mark.textContent=card.label+' · '+item.f.toLocaleString(en?'en':'pl')+' '+t('trójkątów','triangles')
+        mark.textContent=card.label+' · '+item.f.toLocaleString(CM.locale)+' '+t('trójkątów','triangles')
         tips.textContent=t('Zewnętrzna siatka VC po zmianie orientacji i kompresji współrzędnych. ','Outer mesh from VC, reoriented with compressed coordinates. ')+
           (map?t('Powierzchnie otworzysz osobno. Nie ma potwierdzonego dopasowania tej bryły do współrzędnych TK.','View the surfaces separately. This mesh has no verified alignment to the CT coordinates.'):
           t('To wydanie nie zawiera mapy XYZ dla tej bryły.','This edition has no XYZ map for this body.'))

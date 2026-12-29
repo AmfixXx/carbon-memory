@@ -174,7 +174,7 @@ function diagram(entry, cards, t, id) {
 
 export function mountJoins(root, cards, {en = false, id = '', date = '', sub = '', setSub, go} = {}) {
   const t = (pl, english) => en ? english : pl;
-  const format = iso => new Intl.DateTimeFormat(en ? 'en-GB' : 'pl-PL',
+  const format = iso => new Intl.DateTimeFormat(CM.locale,
     {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'}).format(new Date(iso));
   const visible = cases(t).filter(c => !date || !c.date || c.date <= date);
   const matches = c => c.parts?.some(([, key]) => key === id);
@@ -216,6 +216,7 @@ export function mountJoins(root, cards, {en = false, id = '', date = '', sub = '
     }
     if (fromPicker && !id) setSub?.(entry.key);
     compact.value = entry.key;
+    compact.dispatchEvent(new Event('cm-sync'));
     for (const [item, button] of buttons) button.setAttribute('aria-pressed', String(entry === item));
     const status = el('div', 'status');
     const badge = el('span', 'level', entry.level);

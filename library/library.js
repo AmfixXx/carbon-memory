@@ -1,27 +1,24 @@
 "use strict";
-const isEN=new URLSearchParams(location.search).get('lang')==='en';
+CM.start();
+const isEN=CM.code!=='pl';
 const L=(pl,en)=>isEN?en:pl;
 const T=s=>isEN&&Object.hasOwn(window.english,s)?window.english[s]:s;
 if(isEN){
- document.documentElement.lang='en';
+ document.documentElement.lang=CM.code;
  for(const d of window.ARCHIWUM.cards){
   for(const name of ['title','by','stage','desc','note','type','city','access'])d[name]=T(d[name]);
   for(const p of d.photos.concat(d.elsewhere)){p.t=T(p.t);p.c=T(p.c)}
   for(const link of d.links)link[0]=T(link[0]);
  }
  for(const e of window.ARCHIWUM.events)e[2]=T(e[2]);
- document.getElementById('back').href='../?lang=en';
+ document.getElementById('back').href='../?lang='+CM.code;
  document.getElementById('libName').textContent='Herculaneum Library';
  document.getElementById('info').textContent='Sources and image credits ↗';
  document.getElementById('nav').ariaLabel='Library';
  document.getElementById('viewer').ariaLabel='Enlarged image';
 }
 function languageLink(){
- const link=document.getElementById('switch');
- link.textContent=L('PL / EN','EN / PL');
- link.href=L('?lang=en','?lang=pl')+location.hash;
- link.hreflang=L('en','pl');
- link.ariaLabel=L('English','Polski');
+ const a=$('nav').querySelector('.on');if(a)a.setAttribute('aria-current','page');
 }
 
 "use strict";
@@ -36,7 +33,7 @@ const ss=(a,b)=>a===b?' selected':'',hit=(a,b)=>a===b?' active':'';
 const opt=(k,s,v)=>'<option value="'+esc(k)+'"'+ss(k,v)+'>'+esc(s)+'</option>';
 const choose=(id,v,title,arr)=>'<select id="'+id+'" aria-label="'+title+'">'+arr.map(x=>Array.isArray(x)?opt(...x,v):opt(x,x,v)).join("")+'</select>';
 const searchBox=(id,val,label)=>'<label class="search">'+icon('search')+'<input type="search" autocomplete="off" id="'+id+'" value="'+esc(val)+'" aria-label="'+esc(label)+'" placeholder="'+esc(label)+'"></label>';
-const num=n=>n.toLocaleString("pl-PL"),stamp=s=>s.split('-').reverse().join('.');
+const num=n=>n.toLocaleString(CM.locale),stamp=s=>s.split('-').reverse().join('.');
 const blank=t=>'<div class="nodata">'+t+'</div>',missing='<div class="missing">'+icon("empty")+L('Brak ilustracji</div>',"No local image</div>");
 const pic=(f,t,cl='',lazy=true)=>'<img '+(lazy?'loading="lazy" ':'')+'class="'+cl+'" src="media/'+esc(f)+'" alt="'+esc(t)+'">';
 const get=id=>all.get(id),ln=d=>'#obiekt/'+d.id;
@@ -48,8 +45,9 @@ const saved=getSaved();let page='',idx=0,mode='grid',tab='data',sel=0,focusId=''
 const defaults={q:'',cat:'all',access:'',loc:'',sort:'',style:'auto'},F={...defaults};
 const links=[['zbiory',T('Zbiory')],['atlas',L('Atlas','Atlas')],['odkrycia',T('Odkrycia')],['aktualnosci',L('Nowości','News')],['inwentarz',T('Inwentarz')],['porownaj',T('Porównaj')],['zapisane',T('Zapisane')],['zrodla',T('Źródła')]];
 const cssImage=f=>f?.t===T('Fotografia')?'white':/Bryła|Fotogrametria|Model|Photogrammetry/.test(f?.t)?'dark':f?'ink':'';
-const catalogSearch=d=>norm([d.id,d.label,d.alias,d.site,d.city,d.title,d.by,d.desc,d.stage,d.type,d.note,...d.scans.flat(3),...d.seg.map(s=>s.slice(0,3))].join(" "));
-const words=new Map(cards.map(d=>[d.id,catalogSearch(d)]));
+const aliasOf=d=>(d.alias||'').replace(/^Scroll /,CM.pick('Zwój ','Scroll ','Rotolo ','Rouleau ','Rolle ','Κύλινδρος '));
+const catalogSearch=d=>norm([d.id,d.label,d.alias,aliasOf(d),d.site,d.city,d.title,d.by,d.desc,d.stage,d.type,d.note,...d.scans.flat(3),...d.seg.map(s=>s.slice(0,3))].join(" "));
+const words=new Map(cards.map(d=>[d.id,catalogSearch(d)+norm([d.city,d.title,d.by,d.desc,d.type,d.stage].filter(Boolean).map(CM.tr).join(' '))]));
 function nav(){
  $('nav').innerHTML=links.map(([k,label])=>'<a href="#'+k+'" class="'+(k===(page==='obiekt'?prevList:page)?'on':'')+'">'+(k==='zapisane'?icon('save'):'')+label+(k==='zapisane'&&saved.size?' ('+saved.size+')':'')+'</a>').join('');
 }
@@ -63,7 +61,7 @@ function changeSave(id,button){
  if(saved.has(id))saved.delete(id);else saved.add(id);
  let persisted=true;try{localStorage.setItem('herculaneum-v1',JSON.stringify([...saved]))}catch{persisted=false}
  toast((saved.has(id)?T('Dodano do zapisanych'):T('Usunięto z zapisanych'))+(persisted?'':L(' · tylko do zamknięcia strony'," · until the page is closed")));
- nav();if(page==='zapisane')renderGrid();else button.outerHTML=fav(get(id),button.classList.contains('fav'));
+ nav();languageLink();if(page==='zapisane')renderGrid();else button.outerHTML=fav(get(id),button.classList.contains('fav'));
 }
 const heroCopy=[[T('Ocalały rdzeń rozwinięty w całości'),T('Z ocalałego rdzenia odzyskano 1,4 metra papirusu z dolnymi częściami 22 kolumn greckiego tekstu.')],[T('O wadach  ·  księga I'),T('Na końcu zwoju z Oksfordu zachował się tytuł dzieła Filodemosa. Rozwinięto około 70% geometrii.')],[T('O bogach  ·  księga VIII'),T('Kilka wierszy na końcu papirusu wystarczyło, aby ustalić autora i tytuł ósmej księgi traktatu.')],[T('Pierwsze słowo z zamkniętego zwoju'),T('Ślad greckiego słowa oznaczającego purpurę otworzył drogę do odczytania kolejnych kolumn.')]];
 function feature(){
@@ -74,9 +72,10 @@ const categories=[['all',T('Wszystkie'),d=>true],['s',T('Zwoje'),d=>d.type===T('
 function bits(){
  return '<div class="tools">'+searchBox('search',F.q,T('Sygnatura, fragment, tytuł lub numer segmentu…'))+choose('loc',F.loc,T('Kolekcja'),[['',T('Wszystkie kolekcje')],T('Neapol'),T('Oksford'),T('Paryż'),['?',T('Bez przypisania')]])+choose('access',F.access,T('Dostęp do TK'),[['',T('Dostęp do TK')],...new Set(cards.map(d=>d.access))])+choose('style',F.style,T('Rodzaj ilustracji'),[['auto',T('Fotografie i bryły')],['model',T('Modele brył')],['ink',T('Kadry pisma')]])+choose('sort',F.sort,T('Kolejność'),[['',T('Polecane')],['num',T('Numer PHerc.')],['pct',T('Rozwinięcie ↓')],['seg',T('Segmenty ↓')],['date',T('Ostatnie odkrycie')]])+'</div><div class="tags" id="tags"></div>';
 }
+let filtersOpen=false;
 function home(){
  if(lastGrid!==page){Object.assign(F,defaults);lastGrid=page}
- app.innerHTML=(page==='zbiory'?'<section id="hero" class="hero"></section>':L('<div class="kicker">Prywatna półka</div>',"<div class=\"kicker\">Your shelf</div>"))+'<div class="title"><h2>'+(page==='zbiory'?T('Katalog zwojów'):T('Zapisane obiekty'))+'<span id="cnt"></span></h2><div class="buttonset">'+[['grid',T('Siatka')],['list',T('Tabela')]].map(([k,t])=>'<button data-mode="'+k+'" title="'+t+'" aria-label="'+t+'">'+icon(k)+'</button>').join('')+'</div></div>'+bits()+'<section id="result"></section>';
+ app.innerHTML=(page==='zbiory'?'<section id="hero" class="hero"></section>':L('<h1 class="kicker">Prywatna półka</h1>',"<h1 class=\"kicker\">Your shelf</h1>"))+'<div class="title"><h2>'+(page==='zbiory'?T('Katalog zwojów'):T('Zapisane obiekty'))+'<span role="status" id="cnt"></span></h2><div class="buttonset">'+[['grid',T('Siatka')],['list',T('Tabela')]].map(([k,t])=>'<button data-mode="'+k+'" title="'+t+'" aria-label="'+t+'">'+icon(k)+'</button>').join('')+'</div></div>'+bits()+'<section id="result"></section>';
  if($('hero')){
   feature();
   $('hero').insertAdjacentHTML('afterend','<section class="atlasTease">'+[
@@ -85,6 +84,11 @@ function home(){
    ['Δt','atlas/time',L('Cofnij czas','Go back in time')]
   ].map(([sym,h,v])=>'<a href="#'+h+'"><span>'+sym+'</span>'+v+icon('next')+'</a>').join('')+'</section>');
  }
+ const toggle=document.createElement('button');toggle.className='cm-filter';toggle.id='cm-filters';
+ toggle.setAttribute('aria-controls','tags loc access style sort');
+ toggle.onclick=()=>{filtersOpen=!filtersOpen;updateFilters()};
+ $('search').parentElement.after(toggle);
+ $('search').placeholder=CM.pick('Szukaj zwoju…','Find a scroll…','Cerca rotolo…','Rechercher…','Rolle suchen…','Αναζήτηση…');
  $('search').oninput=e=>{F.q=e.target.value;renderGrid()};
  for(const k of ['access','loc','sort','style'])$(k).onchange=e=>{F[k]=e.target.value;renderGrid()};
  renderGrid();
@@ -98,17 +102,27 @@ function gridCard(d,i){
  const p=cover(d),label=d.alias||d.type;
  return '<article class="card"><div class="art '+cssImage(p)+'">'+(p?pic(p.f,p.c,'',i>=8):(d.elsewhere.length?'<div class="missing">'+icon('next')+L('Zobacz w źródle</div>',"View at source</div>"):missing))+'<span class="stamp">'+esc(label)+(F.style!=='auto'&&p?' · '+p.t:cssImage(p)==='dark'?' · model':'')+'</span></div>'+fav(d)+'<div class="bodycard"><div class="bar"><h3><a href="'+ln(d)+(p&&F.style!=='auto'?'/'+p.f:'')+'">'+d.label+'</a></h3></div><p>'+esc(d.title||d.city||d.access)+'</p><div class="cardfoot">'+badge(d)+(d.pct?L('<span class="pct" title="Udział rozwiniętej geometrii"><i><b style="width:',"<span class=\"pct\" title=\"Proportion digitally unwrapped\"><i><b style=\"width:")+d.pct+'%"></b></i>'+pct(d)+'</span>':'<span>'+(d.seg.length?'Seg. '+d.seg.length:(d.vol?T('TK dostępna'):d.alias?T('Archiwum'):T('Brak wolumenu')))+'</span>')+'</div></div></article>';
 }
-function table(headers,rows){return '<div class="scroll"><table><thead><tr>'+headers.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+function table(headers,rows){return '<div class="scroll" tabindex="0"><table><thead><tr>'+headers.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+function updateFilters(){
+ const toggle=$('cm-filters');
+ const count=Object.keys(F).filter(k=>k!=='q'&&F[k]!==defaults[k]).length;
+ toggle.setAttribute('aria-expanded',String(filtersOpen));
+ toggle.textContent=CM.pick('Filtry','Filters','Filtri','Filtres','Filter','Φίλτρα')+(count?' ('+count+')':'')+(filtersOpen?' −':' +');
+}
 function renderGrid(){
+ updateFilters();
  const src=cards.filter(d=>page!=='zapisane'||saved.has(d.id)),q=norm(F.q);
  let a=src.filter(d=>(!q||(/^(?:pherc)?\d{1,4}[abp]?$/.test(q)?[d.id,d.label].some(t=>norm(t).includes(q.replace(/^pherc/,''))):words.get(d.id).includes(q)))&&(!F.loc||(d.city||'?')===F.loc)&&(!F.access||d.access===F.access)&&(F.style==='auto'||cover(d)));
  $('tags').innerHTML=categories.map(([k,t,ok])=>'<button data-c="'+k+'" class="tag'+hit(F.cat,k)+'">'+t+' <span>'+a.filter(ok).length+'</span></button>').join('')+(Object.keys(F).some(k=>F[k]!==defaults[k])?L('<button class="tag" data-reset>Wyczyść ×</button>',"<button class=\"tag\" data-reset>Clear ×</button>"):'');
  a=a.filter(categories.find(v=>v[0]===F.cat)[2]);
  if(F.sort)a.sort((x,y)=>F.sort==='num'?x.label.localeCompare(y.label,'pl',{numeric:true}):F.sort==='pct'?y.pct-x.pct:F.sort==='seg'?y.seg.length-x.seg.length:(dates.get(y.id)||'').localeCompare(dates.get(x.id)||''));
  $('cnt').textContent=a.length+' / '+src.length;
- for(let e of document.querySelectorAll('[data-mode]'))e.classList.toggle('active',e.dataset.mode===mode);
+ for(let e of document.querySelectorAll('[data-mode]')){e.classList.toggle('active',e.dataset.mode===mode);e.setAttribute('aria-pressed',String(e.dataset.mode===mode))}
  $('result').innerHTML=!a.length?blank(!src.length?L('Wybierz ikonę zakładki przy obiekcie w <a href="#zbiory">katalogu</a>.',"Use the bookmark icon on a card in the <a href=\"#zbiory\">catalogue</a>."):L('Brak pasujących kart. <button data-reset class="txt">Wyczyść filtry</button> lub zobacz <a href="#inwentarz">inwentarz Chartes</a>.',"No matching records. <button data-reset class=\"txt\">Clear filters</button> or check the <a href=\"#inwentarz\">Chartes inventory</a>.")):mode==='grid'?'<div class="grid">'+a.map(gridCard).join('')+'</div>':table([T('Obiekt'),T('Kolekcja'),T('Stan badań'),T('Rozwinięto'),T('Segmenty'),T('Dostęp'),''],a.map(d=>{
  const p=cover(d);return ['<a href="'+ln(d)+'">'+(p?pic(p.f,'','mini '+cssImage(p)):'')+d.label+'</a>',d.city||'—',badge(d),pct(d),d.seg.length,d.access,fav(d)]}));
+ const titles=[...$('result').querySelectorAll('th')].map(e=>CM.tr(e.textContent));
+ for(const td of $('result').querySelectorAll('td:not(:first-child):not(:last-child)'))td.dataset.title=titles[td.cellIndex];
+ for(const tag of $('tags').querySelectorAll('[data-c]'))tag.setAttribute('aria-pressed',String(tag.dataset.c===F.cat));
 }
 function segmentPhotos(d){return d.seg.filter(s=>s[3]).map(s=>({f:s[3],c:L('Przewidywany atrament · ',"Predicted ink · ")+s[1]+' · '+s[0],t:T('Predykcja'),u:s[4]}))}
 const illustrations=d=>d.photos.concat(segmentPhotos(d));
@@ -140,7 +154,7 @@ function detail(d,what){
 }
 function detailTab(d){
  const j=events.filter(t=>t[1]===d.id);
- $('tabs').innerHTML=[['data',T('Skanowania')],['seg',L('Segmenty (',"Segments (")+d.seg.length+')'],['event',L('Odkrycia (',"Discoveries (")+j.length+')'],['sources',T('Źródła i prawa')]].map(([k,t])=>'<button class="'+hit(tab,k)+'" data-tab="'+k+'">'+t+'</button>').join('');
+ $('tabs').innerHTML=[['data',T('Skanowania')],['seg',L('Segmenty (',"Segments (")+d.seg.length+')'],['event',L('Odkrycia (',"Discoveries (")+j.length+')'],['sources',T('Źródła i prawa')]].map(([k,t])=>'<button class="'+hit(tab,k)+'" data-tab="'+k+'" aria-pressed="'+(k===tab)+'">'+t+'</button>').join('');
  const target=$('inside');
  if(tab==='seg'){
  target.innerHTML='<div class="tools">'+searchBox('segSearch','',T('Filtruj po nazwie lub ID segmentu'))+L('<span id="segCount" class="small"></span></div><p class="lead">Miniatury pokazują predykcje modeli. Obecność mapy nie przesądza o odczytaniu liter. Każdy segment ma własny identyfikator.</p><div id="segList" class="seg"></div>',"<span id=\"segCount\" class=\"small\"></span></div><p class=\"lead\">Thumbnails show model predictions. A map alone cannot establish that letters have been read. Each segment has its own identifier.</p><div id=\"segList\" class=\"seg\"></div>");
@@ -158,17 +172,17 @@ function detailTab(d){
  target.innerHTML='<div class="bar"><span class="small">'+esc(d.site||T('Brak informacji o miejscu przechowywania w katalogu VC'))+'</span><span class="k">'+d.id+'</span></div>'+
  (d.scans.length?table([T('ID skanu'),T('Ośrodek'),T('Piksel'),T('Energia'),T('Wolumeny z tego pomiaru')],d.scans.map(([id,px,en,loc,v])=>['<code>'+esc(id)+'</code>',esc(loc||'—'),px?String(px).replace('.',isEN?'.':',')+' µm':'—',en?en+' keV':'—',v.map(x=>'<code>'+esc(x)+'</code>').join(' · ')||T('Brak na liście')])):blank(L('Skan wskazano w starszym archiwum. ',"This scan is listed in the earlier archive. ")+ext(d.links.find(l=>l[0].includes('volpkg'))[1],T('Otwórz archiwum'))))+
  L('<p class="small">Jeden pomiar może mieć kilka rekonstrukcji. Liczniki dotyczą tej karty VC. Plików objętościowych nie dołączono.</p>',"<p class=\"small\">A single scan can have multiple reconstructions. Counts refer to this VC record. This gallery does not store volume files.</p>")+
- (d.wk.length?L('<div class="panel"><h3>Widoki online</h3><div class="inline">',"<div class=\"panel\"><h3>Online viewers</h3><div class=\"inline\">")+d.wk.map(x=>ext(x.url,x.name)).join('')+'</div></div>':'');
+ (d.wk.length?L('<div class="panel"><h2>Widoki online</h2><div class="inline">',"<div class=\"panel\"><h2>Online viewers</h2><div class=\"inline\">")+d.wk.map(x=>ext(x.url,x.name)).join('')+'</div></div>':'');
  }else{
  const item=d.family;
- target.innerHTML=L('<div class="cards2"><div class="panel"><h3>Źródła karty</h3><ul>',"<div class=\"cards2\"><div class=\"panel\"><h3>Sources for this object</h3><ul>")+d.links.map(([n,u])=>'<li>'+ext(u,n)+'</li>').join('')+(item?'<li>'+ext(chartes(item),'Chartes · PHerc. '+item)+L(' <small>Możliwe różne części tej samej sygnatury.</small></li>'," <small>A shelfmark may cover several parts.</small></li>"):'')+L('</ul></div><div class="panel"><h3>Warunki materiałów</h3><p>© Vesuvius Challenge · Carbon Memory · ',"</ul></div><div class=\"panel\"><h3>Terms of use</h3><p>© Vesuvius Challenge · Carbon Memory · ")+ext('credits.csv',T('Pełna lista źródeł'))+' · '+ext(cc,'CC BY-NC 4.0')+'</p>'+
+ target.innerHTML=L('<div class="cards2"><div class="panel"><h2>Źródła karty</h2><ul>',"<div class=\"cards2\"><div class=\"panel\"><h2>Sources for this object</h2><ul>")+d.links.map(([n,u])=>'<li>'+ext(u,n)+'</li>').join('')+(item?'<li>'+ext(chartes(item),'Chartes · PHerc. '+item)+L(' <small>Możliwe różne części tej samej sygnatury.</small></li>'," <small>A shelfmark may cover several parts.</small></li>"):'')+L('</ul></div><div class="panel"><h2>Warunki materiałów</h2><p>© Vesuvius Challenge · Carbon Memory · ',"</ul></div><div class=\"panel\"><h2>Terms of use</h2><p>© Vesuvius Challenge · Carbon Memory · ")+ext('credits.csv',T('Pełna lista źródeł'))+' · '+ext(cc,'CC BY-NC 4.0')+'</p>'+
  (d.licenses.length?d.licenses.map(l=>'<p>'+ext(l.url,l.name)+' '+esc(d.rights?.[l.name]||'')+'</p>').join(''):L('<p>Brak wskazanej licencji w karcie.</p>',"<p>No licence listed for this record.</p>"))+
  (d.id==='PHercParis4'?L('<div class="fact">Dla PHerc. Paris 4 obowiązuje dodatkowe zastrzeżenie publikacji naukowej do 25 VI 2027. Sprawdź aktualne warunki organizatorów przed dalszym użyciem.</div>',"<div class=\"fact\">PHerc. Paris 4 has additional academic publication terms until 25 June 2027. Check the current conditions before reuse.</div>"):'')+L('<p>Przed publikacją lub redystrybucją sprawdź warunki dla konkretnego materiału.</p></div></div>',"<p>Check the terms of each asset before publishing or sharing it.</p></div></div>");
  }
 }
 function rowEvent([day,id,title,f,u],local=false){
  const d=get(id),go=local?'data-zoom="'+id+'" data-n="'+d.photos.findIndex(p=>p.f===f)+'" href="#obiekt/'+id+'/'+f+'"':'href="'+ln(d)+'/'+f+'"';
- return '<article class="event">'+pic(f,title)+'<div><div class="kicker">'+stamp(day)+' · '+d.label+'</div><h3>'+esc(title)+'</h3><p>'+esc(day.startsWith("2026")&&group(d)==='letters'?d.desc:day==='2026-01-13'?d.note:day==='2023-10-12'?T('Luke Farritor rozpoznał greckie słowo związane z purpurą.'):day==='2026-06-25'&&id==='PHercParis4'?T('Przekrój o wyższej rozdzielczości ujawnił atrament na powierzchni papirusu.'):d.desc)+'</p><div style="position:relative;z-index:2;display:inline-block">'+ext(u,T('Publikacja'))+'</div></div><a '+go+L(' aria-label="Otwórz '," aria-label=\"Open ")+d.label+' · '+esc(title)+'">'+icon('arrow')+'</a></article>';
+ return '<article class="event">'+pic(f,title)+'<div><div class="kicker">'+stamp(day)+' · '+d.label+'</div><h2>'+esc(title)+'</h2><p>'+esc(day.startsWith("2026")&&group(d)==='letters'?d.desc:day==='2026-01-13'?d.note:day==='2023-10-12'?T('Luke Farritor rozpoznał greckie słowo związane z purpurą.'):day==='2026-06-25'&&id==='PHercParis4'?T('Przekrój o wyższej rozdzielczości ujawnił atrament na powierzchni papirusu.'):d.desc)+'</p><div style="position:relative;z-index:2;display:inline-block">'+ext(u,T('Publikacja'))+'</div></div><a '+go+L(' aria-label="Otwórz '," aria-label=\"Open ")+d.label+' · '+esc(title)+'">'+icon('arrow')+'</a></article>';
 }
 function headline(eyebrow,title,desc){return '<div class="kicker" style="margin:8px 0 11px">'+eyebrow+'</div><h1>'+title+'</h1><p class="lead">'+desc+'</p>'}
 function discoveries(){
@@ -193,7 +207,7 @@ const cc='https://creativecommons.org/licenses/by-nc/4.0/';
 const VC='https://scrollprize.org/';
 function historyPage(){
  const sh=chartesURL+'document/index';
- const section=(name,body,items)=>'<section class="panel"><h3>'+name+'</h3><p>'+body+'</p><div class="inline">'+items.map(([name,url])=>ext(url,name)).join('')+'</div></section>';
+ const section=(name,body,items)=>'<section class="panel"><h2>'+name+'</h2><p>'+body+'</p><div class="inline">'+items.map(([name,url])=>ext(url,name)).join('')+'</div></section>';
  const stat=(n,title,source)=>'<a href="'+source+'" target="_blank" rel="noopener noreferrer"><strong>'+n+'</strong><span>'+title+' ↗</span></a>';
  app.innerHTML=headline('Carbon Memory · Herculaneum',L('Ile było zwojów?','How many scrolls were there?'),L('Jeden zwój mógł rozpaść się na wiele części. W inwentarzu zdarzają się również fragmenty kilku zwojów pod jednym numerem. Każdy z liczników poniżej odpowiada na inne pytanie.','One scroll could break into many pieces. Fragments of different scrolls can also share an inventory number. Each figure below answers a different question.'))+
  '<div class="figures">'+
@@ -201,7 +215,7 @@ function historyPage(){
  stat('1 836',L('rekordów w inwentarzu Chartes','inventory records in Chartes'),sh)+
  stat('5 633',L('rekordy części w Chartes','piece records in Chartes'),chartesURL+'piece/index')+
  stat('60',L('próbek w katalogu VC, w tym 17 fragmentów','samples in the VC catalogue, including 17 fragments'),VC+'data_browser')+'</div>'+
- '<section class="panel"><h3>'+L('Znajdź papirus w Chartes','Find a papyrus in Chartes')+'</h3><p>'+L('Podaj numer główny z sygnatury PHerc. Dla 846A i 846B wpisz 846. Wyniki otworzą się we włoskim katalogu CISPE.','Enter the main PHerc. number. For 846A and 846B use 846. Results open in the Italian CISPE catalogue.')+'</p>'+
+ '<section class="panel"><h2>'+L('Znajdź papirus w Chartes','Find a papyrus in Chartes')+'</h2><p>'+L('Podaj numer główny z sygnatury PHerc. Dla 846A i 846B wpisz 846. Wyniki otworzą się we włoskim katalogu CISPE.','Enter the main PHerc. number. For 846A and 846B use 846. Results open in the Italian CISPE catalogue.')+'</p>'+
  '<form class="inline" id="look" target="_blank" rel="noopener noreferrer" method="get" action="https://www.chartes.it/index.php"><input type="hidden" name="r" value="document/index"><label class="search">PHerc. <input id="histQ" autocomplete="off" type="text" inputmode="numeric" name="segnatura" aria-label="PHerc." placeholder="846" maxlength="4" pattern="[0-9]{1,4}" required></label><button class="btn" type="submit">'+L('Wyszukaj w Chartes','Search Chartes')+' ↗</button></form></section>'+
  '<div class="cards2">'+
  section(L('Fizyczne rozwinięcie','Physical opening'),L('Chartes opisuje zachowanie i losy papirusów. Wśród 659 pozycji nierozwiniętych fizycznie są również papirusy odczytane cyfrowo.','Chartes records the state and treatment of the papyri. The 659 physically unopened entries include papyri that have already been read digitally.'),[L('659 nierozwiniętych','659 unopened'),L('169 prób','169 attempts'),L('210 częściowo','210 partial'),L('798 rozwiniętych','798 opened')].map((s,k)=>[s,sh+'&svolgimento='+(k+1)]))+
@@ -215,7 +229,7 @@ function historyPage(){
 }
 
 function sourcesPage(){
- const section=(name,body,items)=>'<section class="panel"><h3>'+name+'</h3><p>'+body+'</p><div class="inline">'+items.map(([name,url])=>ext(url,name)).join('')+'</div></section>';
+ const section=(name,body,items)=>'<section class="panel"><h2>'+name+'</h2><p>'+body+'</p><div class="inline">'+items.map(([name,url])=>ext(url,name)).join('')+'</div></section>';
  app.innerHTML=headline('Carbon Memory · 29 XII 2026',L('Źródła i prawa','Sources and rights'),L('Niezależna biblioteka edukacyjna przygotowana na podstawie publicznych materiałów. Każda karta prowadzi do oryginału. Chronologia obejmuje wybrane publikacje.','An independent educational guide to public material. Every record links to the original. The timeline covers selected publications.'))+
  '<div class="cards2">'+
  section(L('Katalog i odczyty','Records and readings'),L('Zestawienie obejmuje 60 kart VC i 330 segmentów. Identyfikatory segmentów pochodzą z katalogu z 13 XII 2026. Poszczególne zestawy mogą się zmieniać. Miniatury predykcji pokazują wyniki modeli. Potwierdzone odczyty mają osobne opisy i źródła.','These 60 VC records list 330 segments. Segment IDs come from the 13 December 2026 catalogue. Individual datasets may change. Prediction thumbnails show model outputs. Published readings have separate descriptions and sources.'),[['Data Browser',VC+'data_browser'],['VC · Open data','https://github.com/ScrollPrize/open-data'],['VC · Winners',VC+'winners']])+
@@ -258,12 +272,12 @@ document.addEventListener('click',e=>{
  if(t.zoom){e.preventDefault();owner=get(t.zoom);photos=illustrations(owner);photoNo=Number(t.n);display();viewer.showModal();return}
  if(t.v)command(t.v);
  if(t.save)changeSave(t.save,b);
- if(t.slide){idx=(idx+Number(t.slide)+4)%4;feature()}
+ if(t.slide){idx=(idx+Number(t.slide)+4)%4;feature();$('hero').querySelector('[data-slide="'+t.slide+'"]')?.focus({preventScroll:true})}
  if(t.mode){mode=t.mode;renderGrid()}
- if(t.c){F.cat=t.c;renderGrid()}
+ if(t.c){F.cat=t.c;renderGrid();$('tags').querySelector('.active')?.focus({preventScroll:true})}
  if('reset'in t){Object.assign(F,defaults);home()}
  if(t.pic){sel=Number(t.pic);const d=get(focusId);gallery(d);history.replaceState(null,'',ln(d)+'/'+d.photos[sel].f);languageLink()}
- if(t.tab){tab=t.tab;detailTab(get(focusId))}
+ if(t.tab){tab=t.tab;detailTab(get(focusId));$('tabs').querySelector('.active')?.focus({preventScroll:true})}
  if(t.year){document.querySelectorAll('[data-year]').forEach(n=>n.classList.toggle('active',n===b));$('ev').innerHTML=events.filter(e=>t.year===T('Wszystkie')||e[0].startsWith(t.year)).map(e=>rowEvent(e)).join('')}
 
 
@@ -293,7 +307,7 @@ function route(){
    const isAtlas=page==='atlas';
    app.innerHTML='<div class="atlasRoot" aria-live="polite">…</div>';
    const root=app.firstElementChild;
-   import(isAtlas?'./atlas/atlas.js':'./atlas/updates.js').then(m=>{
+   import(isAtlas?'./atlas/atlas.js?v=3':'./atlas/updates.js?v=3').then(m=>{
      if(run!==routeRun)return;
      const destroy=isAtlas?m.mountAtlas(root,{cards,events,en:isEN,languageLink}):m.mountUpdates(root,{en:isEN});
      if(typeof destroy==='function')closeAtlas=destroy;
@@ -308,3 +322,43 @@ function route(){
  window.scrollTo(0,old==='obiekt'&&page===prevList?restoreY:0);
 }
 history.scrollRestoration='manual';window.addEventListener('hashchange',route);route();
+
+// Carry controls across a language change in this tab. The URL already holds Atlas coordinates.
+// No note contents are stored or included in links.
+const restoreKey='cm-language-view-v1';
+document.getElementById('cm-languages').addEventListener('click',event=>{
+ const link=event.target.closest('a');if(!link||event.ctrlKey||event.metaKey||event.shiftKey)return;
+ const item={lang:link.lang,hash:location.hash,page,mode,idx,tab,filtersOpen,pair,pairview,cat:F.cat,
+  selection:['loc','access','style','sort'].map(id=>$(id)?.selectedIndex),query:$('search')?.value,
+  scroll:scrollY,year:document.querySelector('[data-year].active')?.dataset.year};
+ try{sessionStorage.setItem(restoreKey,JSON.stringify(item))}catch{}
+});
+function restoreView(){
+ let state;
+ try{state=JSON.parse(sessionStorage.getItem(restoreKey));sessionStorage.removeItem(restoreKey)}catch{return}
+ if(!state||state.lang!==CM.code||state.hash!==location.hash||state.page!==page)return;
+ if(page==='porownaj'&&Array.isArray(state.pair)&&state.pair.length===2&&state.pair.every(id=>all.has(id))){
+  pair=state.pair;
+  pairview=pair.map((id,k)=>{
+   const i=state.pairview?.[k];
+   return Number.isInteger(i)&&i>=0&&i<illustrations(get(id)).length?i:0;
+  });
+  compare();
+ }
+ if(page==='obiekt'&&['seg','sources','event'].includes(state.tab)){tab=state.tab;detailTab(get(focusId))}
+ if(page==='odkrycia'&&/^202[3-6]$/.test(state.year))document.querySelector('[data-year="'+state.year+'"]')?.click();
+ if(page==='zbiory'||page==='zapisane'){
+  filtersOpen=!!state.filtersOpen;
+  mode=state.mode==='list'?'list':'grid';
+  if(Number.isInteger(state.idx)&&state.idx>=0&&state.idx<4&&$('hero')){idx=state.idx;feature()}
+  F.q=$('search').value=typeof state.query==='string'?state.query:'';
+  if(categories.some(([key])=>key===state.cat))F.cat=state.cat;
+  ['loc','access','style','sort'].forEach((id,k)=>{
+   const i=state.selection?.[k];
+   if(Number.isInteger(i)&&$(id).options[i]){$(id).selectedIndex=i;F[id]=$(id).value}
+  });
+  renderGrid();
+ }
+ if(Number.isFinite(state.scroll)&&state.scroll>0&&page!=='atlas')requestAnimationFrame(()=>scrollTo(0,state.scroll));
+}
+restoreView();

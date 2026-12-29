@@ -4,11 +4,42 @@ const chip=(v,k)=>'<div><strong>'+v+'</strong><span>'+k+'</span></div>';
 const jump=(ctx,view,id,text)=>'<a class="btn" href="'+ctx.go(view,id)+'">'+text+' ↗</a>';
 const msg=s=>'<div class="fact">'+s+'</div>';
 function datesTo(ctx,d){return ctx.events.filter(e=>e[1]===d.id&&e[0]<=ctx.date)}
-export function mountTime(root,ctx){
- const {t,date,today,card,cards,events,dateText,go,source,esc,setDate,csv}=ctx;
+// A timestamp embedded in a volume ID is independent of the public record.
+export function publications(events,t){
  const historyURL='https://scrollprize.substack.com/p/state-of-segmentation-and-rendering';
  const manual=[['PHercParis4',1200,' ≈5%'],['PHercParis3',50,''],['PHerc0332',2,''],['PHerc1667',700,' ≈75%']].map(([id,a,p])=>['2024-06-03',id,t('Ręczna segmentacja','Manual segmentation')+' · '+a+' cm²'+p,null,historyURL]);
- const near=[...events,...manual].filter(e=>!card||card.id===e[1]).sort((a,b)=>b[0].localeCompare(a[0]));
+ return [...events,...manual].sort((a,b)=>b[0].localeCompare(a[0]));
+}
+export function historyPanel(root,ctx,ink=false){
+ const {date,today,t,card:d,events,go,dateText,esc,source}=ctx;
+ const p=CM.pick;
+ const related=publications(events,t).filter(e=>e[1]===d.id);
+ const seen=related.filter(e=>e[0]<=date);
+ const next=related.filter(e=>e[0]>date).at(-1);
+ const scans=d.scans.map(s=>dateFromId(s[0])).filter(x=>x<=date).sort();
+ const hasModel=d.photos.some(x=>x.f.endsWith('-model.webp'));
+ const modelNote=hasModel?p('Mamy jedną wersję modelu 3D. Nie wiemy, jak wyglądał w wybranym dniu.','We have one version of the 3D model. Its state on this date is unknown.','Abbiamo una sola versione del modello 3D. Non sappiamo come fosse alla data scelta.','Nous disposons d’une seule version du modèle 3D. Son état à cette date est inconnu.','Uns liegt eine Version des 3D-Modells vor. Der Stand am gewählten Tag ist unbekannt.','Έχουμε μία εκδοχή του τρισδιάστατου μοντέλου. Δεν γνωρίζουμε τη μορφή του την επιλεγμένη ημέρα.'):t('Brak modelu 3D w katalogu VC.','No 3D model in the VC catalogue.');
+ const heading=p('Co było wtedy wiadomo?','What was known then?','Che cosa si sapeva allora?','Que savait-on alors ?','Was war damals bekannt?','Τι γνωρίζαμε τότε;');
+ const noEntry=p('Do tego dnia nie mamy wpisu o tym obiekcie w wybranych publikacjach.','The selected publications have no entry for this object by this date.','Le pubblicazioni selezionate non riportano ancora notizie su questo oggetto.','À cette date, les publications retenues ne mentionnent pas encore cet objet.','Bis zu diesem Tag gibt es in den ausgewählten Quellen keinen Eintrag zu diesem Objekt.','Μέχρι τότε δεν υπάρχει καταχώριση για το αντικείμενο στις επιλεγμένες δημοσιεύσεις.');
+ const purple=ink&&d.id==='PHercParis4'&&seen.some(e=>e[0]==='2023-10-12');
+ const readNote=p('Luke Farritor rozpoznał słowo związane z purpurą. Kropki pod literami oznaczają niepewny odczyt. Zdjęcie i komentarz papirologów są w publikacji.','Luke Farritor identified a word associated with purple. Dots below letters mark uncertainty. The publication includes the image and the papyrologists’ comments.','Luke Farritor ha riconosciuto una parola legata alla porpora. I punti sotto le lettere segnalano una lettura incerta. La pubblicazione contiene l’immagine e il commento dei papirologi.','Luke Farritor a identifié un mot lié à la pourpre. Les points sous les lettres indiquent une lecture incertaine. La publication présente l’image et le commentaire des papyrologues.','Luke Farritor erkannte ein Wort für Purpur. Punkte unter Buchstaben kennzeichnen unsichere Lesungen. Die Publikation enthält das Bild und den papyrologischen Kommentar.','Ο Luke Farritor αναγνώρισε μια λέξη σχετική με την πορφύρα. Οι τελείες κάτω από τα γράμματα δηλώνουν αβεβαιότητα. Η δημοσίευση περιέχει την εικόνα και τα σχόλια των παπυρολόγων.');
+ const scanNote=p('Daty z identyfikatorów skanów. Data udostępnienia może być późniejsza.','Dates from scan IDs. Public release may have been later.','Date ricavate dagli identificativi delle scansioni. La pubblicazione può essere successiva.','Dates issues des identifiants des scans. Leur diffusion a pu être plus tardive.','Daten aus den Scan-IDs. Die Veröffentlichung kann später erfolgt sein.','Ημερομηνίες από τα αναγνωριστικά σαρώσεων. Η δημοσίευση ίσως έγινε αργότερα.');
+ const cardLink=(href,text,style='')=>'<a class="btn '+style+'" href="'+href+'">'+text+'</a>';
+ const future=next?cardLink(go('time',d.id,next[0]),'<span>'+t('Kolejny wpis','Next event')+'</span> '+dateText(next[0])+' →','cm-next'):'';
+ root.innerHTML='<section class="cm-past"><h2>'+(ink?t('Mapa atramentu','Ink map'):heading)+'</h2>'+
+ (ink?'':'<p>'+modelNote+'</p>')+
+ (purple?'<div class="cm-word"><span lang="grc" translate="no">πορφυ̣ρ̣ας̣</span><p>'+readNote+'</p></div>':ink?'<p>'+t('Brak datowanej ilustracji w tym zestawieniu. Brak ilustracji nie wyklucza pisma.','No dated illustration here. This does not rule out writing.')+'</p>':'')+
+ '<div class="cm-actions">'+(!ink&&hasModel?cardLink(go('model',d.id,today),'3D · '+dateText(today)+' →','cm-primary'):'')+future+'</div>'+
+ '<div class="cm-evidence"><div class="'+(seen.length?'':'cm-later')+'"><h3>'+t('Oś czasu','Timeline')+'</h3>'+
+ (seen.length?seen.map(e=>'<div class="cm-event"><time datetime="'+e[0]+'">'+dateText(e[0])+'</time>'+source(e[4],e[2])+'</div>').join(''):'<p>'+noEntry+'</p>')+
+ '<a class="link" href="'+go('time',d.id)+'">'+t('Oś czasu','Timeline')+' · '+esc(d.label)+' →</a></div>'+
+ (!ink&&scans.length?'<div><h3>'+t('Historia TK','Scan history')+' · '+scans.length+'</h3><p>'+scanNote+'</p><div class="ax-strip">'+
+ [...new Set(scans)].map(x=>'<a href="'+go('scans',d.id,x)+'">'+dateText(x)+' →</a>').join('')+'</div></div>':'')+'</div></section>';
+}
+
+export function mountTime(root,ctx){
+ const {t,date,today,card,cards,events,dateText,go,source,esc,setDate,csv}=ctx;
+ const near=publications(events,t).filter(e=>!card||card.id===e[1]);
  const rows=near.filter(e=>e[0]<=date);
  const future=near.filter(e=>e[0]>date).at(-1);
  const earlier=rows.find(e=>e[0]<date);
@@ -48,7 +79,7 @@ export function mountTime(root,ctx){
 export function mountScans(root,ctx){
  const {t,en,esc,card:d,date,dateText,source,setDate,sub,setSub,csv,cards,go}=ctx;
  const scans=d.scans.filter(s=>dateFromId(s[0])<=date).sort((a,b)=>a[0].localeCompare(b[0]));
- const n=v=>Number(v).toLocaleString(en?'en-GB':'pl-PL',{maximumFractionDigits:3});
+ const n=v=>Number(v).toLocaleString(CM.locale,{maximumFractionDigits:3});
  const preview=s=>date===ctx.today?slices[d.id+'-'+s[0]]:null;
  const label=s=>(preview(s)?'▧ ':'')+dateText(dateFromId(s[0]))+' · '+(s[1]?n(s[1])+' µm':'—')+' · '+s[0].slice(8);
  const more=cards.filter(x=>x.scans.filter(s=>dateFromId(s[0])<=date).length>1);
@@ -179,7 +210,7 @@ export function mountCoverage(root,ctx){
    };
    mapBox.innerHTML='<div class="ax-header"><div class="inline">'+planes.map(k=>'<button class="tag '+(plane===k?'active':'')+'" data-axis="'+k+'">'+k+'</button>').join('')+'</div><button class="btn" data-grid>CSV ↓</button></div>'+
     '<div class="ax-projection"><div><div class="ax-plot"><canvas width="'+nx*16+'" height="'+ny*16+'" tabindex="0" aria-label="'+t('Przesuwaj kursor strzałkami','Move cursor with arrow keys')+'"></canvas></div><div class="ax-meta">→ '+plane[0]+' · ↓ '+plane[1]+' · '+nx+' × '+ny+' · '+(map.um*sx/nx/1000).toFixed(2)+' × '+(map.um*sy/ny/1000).toFixed(2)+' mm / '+t('pole','cell')+'</div></div>'+
-    '<aside><div class="kicker">'+t('Wolumen','Volume')+' · '+map.vol+'</div><p class="ax-note">'+notice+'</p><div class="ax-legend">'+t('Zielony · punkty segmentów. Ciemny · brak punktów.','Green · segment points. Dark · no points.')+(d.grand?' '+t('Szary · wyłączony zakres Z. Pominięto segmenty przecinające ten zakres.','Grey · excluded Z range. Segments crossing this range are omitted.'):'')+'</div><div class="ax-cell" aria-live="polite"></div>'+jump(ctx,'model',d.id,t('Widok przestrzenny','3D view'))+'</aside></div>';
+    '<aside role="none"><div class="kicker">'+t('Wolumen','Volume')+' · '+map.vol+'</div><p class="ax-note">'+notice+'</p><div class="ax-legend">'+t('Zielony · punkty segmentów. Ciemny · brak punktów.','Green · segment points. Dark · no points.')+(d.grand?' '+t('Szary · wyłączony zakres Z. Pominięto segmenty przecinające ten zakres.','Grey · excluded Z range. Segments crossing this range are omitted.'):'')+'</div><div class="ax-cell" aria-live="polite"></div>'+jump(ctx,'model',d.id,t('Widok przestrzenny','3D view'))+'</aside></div>';
    const canvas=mapBox.querySelector('canvas'),g=canvas.getContext('2d');
    const max=Math.log1p(Math.max(...bins.map(x=>x.n)));
    const start=bins.findIndex((b,i)=>!!b.n&&!blocked(i));
