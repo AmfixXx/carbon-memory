@@ -15,7 +15,7 @@ function show(){let [a,b]=(pl?etapy:stages)[step];$('#step').innerHTML='<small>0
  $('#step').insertAdjacentHTML('beforeend','<div class="refs">'+credit+'</div>')}show();$('#next').onclick=()=>{step=(step+1)%4;show()};
 
 const labels={
-'nav a':['Projekt','Historia','Od zwoju do litery','Badania','Laboratorium','Mapy'],
+'nav a':['Projekt','Historia','Od zwoju do litery','Badania','Laboratorium','Mapy','Biblioteka'],
 '.contact':['Kontakt '],'.intro small':[' Niezależny projekt badawczy · Herkulanum'],
 '.intro p':['Badamy starożytne zwoje z Herkulanum. Chcemy odzyskać zapisane w nich teksty bez rozwijania kruchych, zwęglonych oryginałów.'],
 '.actions a':['Od zwoju do litery ','Nasze badania '],'.caption small':['PHerc. Paris 4 / TK · 1A'],'.spin':['Przeciągnij, by obrócić'],'.scroll':['O projekcie'],
@@ -30,7 +30,7 @@ const labels={
 '#about small':[' Wyniki badań'],'#about h2':['Co już wiemy?'],'#about h3':["Co udostępniliśmy"],'#about p':["Na jednym fragmencie ustaliliśmy, gdzie przy cyfrowym rozwijaniu najłatwiej pomylić sąsiednie warstwy. Na mapach dwóch innych papirusów skorygowaliśmy przesunięcie, przez które program sprawdzał sąsiednie miejsca. Nadal szukamy fragmentu tekstu, którego odczyt mogliby niezależnie potwierdzić inni badacze.", "Opublikowaliśmy narzędzie Surface Origin wraz z przykładem, na którym można sprawdzić wynik. Zgłosiliśmy je do Vesuvius Challenge. Jeśli pracujesz z podobnymi skanami lub rozpoznajesz dawne pismo, chętnie porównamy obserwacje."],
 '#about a':['Zobacz na GitHubie ↗'],'footer small':[" Carbon Memory"],'footer h2':["Kontakt"]};
 const translations=Object.entries(labels).flatMap(([s,list])=>all(s).flatMap(e=>[...e.childNodes].filter(t=>t.nodeType===3&&t.textContent.trim())).map((t,i)=>[t,t.textContent,list[i]]));
-$('#lang').onclick=()=>{pl=!pl;document.documentElement.lang=pl?'pl':'en';$('#lang').textContent=pl?'PL / EN':'EN / PL';translations.forEach(([t,en,pol])=>t.textContent=pl?pol:en);show();localize()};
+$('#lang').onclick=()=>{pl=!pl;document.documentElement.lang=pl?'pl':'en';$('#lang').textContent=pl?'PL / EN':'EN / PL';$('#library').href=pl?'library/':'library/?lang=en';translations.forEach(([t,en,pol])=>t.textContent=pl?pol:en);show();localize()};
 
 import './sections.js';
 $('#layer').onchange=refresh;
@@ -39,7 +39,7 @@ import './layers.js';
 import './challenges.js';
 import './archive.js';
 refresh();
-$('#lang').click();
+if(new URLSearchParams(location.search).get('lang')==='en')$('#library').href='library/?lang=en';else $('#lang').click();
 const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('seen');observer.unobserve(e.target)}}),{threshold:0.06});
 all('.hist, .display, .comparison, .bend, #plans .cols>div,.block>h2,article,.console,.labgrid,#project>div,#proof img,.stat,.two>div,footer h2').forEach(el=>{el.classList.add('enter');observer.observe(el)});
 

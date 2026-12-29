@@ -130,3 +130,13 @@ footer h2{margin:20px 0}
 @media(max-width:600px){.comparison{gap:14px}.comparison figcaption{font-size:14px}.comparison h3{font-size:18px}}
 
 .credits{padding:1.5rem var(--pad);background:#eeeae4}.credits summary{cursor:pointer}.credits p{font-size:15px;max-width:85ch;margin:1em 0;overflow-wrap:anywhere}.credits a{text-decoration:underline}
+
+/* Library link, including the longer Polish navigation */
+#library{color:#b23c18;font-weight:750}
+@media(min-width:901px) and (max-width:1260px){
+ header{padding:0 2.8vw}header nav{gap:1.28vw;font-size:13px}header .right{gap:1.3vw}
+}
+@media(min-width:901px) and (max-width:1070px){
+ header nav{gap:1.1vw;font-size:12px}header .contact{padding:9px 12px;gap:6px}
+ header .brand{font-size:19px;gap:6px}header .brand svg{width:29px}
+}
