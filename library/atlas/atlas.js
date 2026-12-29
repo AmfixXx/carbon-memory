@@ -1,5 +1,6 @@
-import {mountInk} from './ink.js?v=3';
-import {mountCoverage, mountScans, mountTime, publications, historyPanel} from './evidence.js?v=3';
+import {mountInk} from './ink.js?v=4';
+import {indexed} from './locator.js?v=4';
+import {mountCoverage, mountScans, mountTime, publications, historyPanel} from './evidence.js?v=4';
 const FIRST='2023-01-01', LAST='2026-12-29', DAY=86400000;
 function validDate(value){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||value<FIRST||value>LAST)return LAST;
@@ -21,16 +22,17 @@ function csv(name,rows){
 export function mountAtlas(root,{cards,events,en,languageLink}){
  root.removeAttribute('aria-live');
  const t=(a,b)=>en?b:a;
- const views={model:t('Bryła i powierzchnie','Model & surfaces'),ink:t('Atrament','Ink map'),gaps:t('Luki w pokryciu','Coverage gaps'),time:t('Oś czasu','Timeline'),scans:t('Historia TK','Scan history'),joins:t('Fragmenty','Fragments')};
+ const views={model:t('Bryła i powierzchnie','Model & surfaces'),point:'XYZ → TIFF',ink:t('Atrament','Ink map'),gaps:t('Luki w pokryciu','Coverage gaps'),time:t('Oś czasu','Timeline'),scans:t('Historia TK','Scan history'),joins:t('Fragmenty','Fragments')};
  const [,key,id,chosen,detail='']=location.hash.split('/');
  const view=Object.hasOwn(views,key)?key:'model';
- const initial={ink:'PHerc0172',gaps:'PHerc1667',scans:'PHerc1667',model:'PHerc1667'};
+ const initial={point:'PHerc1667',ink:'PHerc0172',gaps:'PHerc1667',scans:'PHerc1667',model:'PHerc1667'};
  const allowAll=['time','joins'].includes(view);
  const card=cards.find(d=>d.id===id)||(allowAll?null:cards.find(d=>d.id===initial[view]));
+ const invalid=view==='point'&&((id&&card?.id!==id)||(chosen&&chosen!==LAST)||(detail&&!/^[a-zA-Z0-9._~-]{1,125}$/.test(detail))||location.hash.split('/').length>5);
  const dId=card?.id||'all';
  let date=validDate(chosen),sub=/^[a-zA-Z0-9._~-]{1,125}$/.test(detail)?detail:'';
  const dateText=s=>new Date(s).toLocaleDateString(CM.locale,{timeZone:'UTC',year:'numeric',month:'short',day:'numeric'});
- const go=(k=view,id=dId,asOf=date,s='')=>'#atlas/'+k+'/'+id+'/'+asOf+(s?'/'+s:'');
+ const go=(k=view,id=dId,asOf=k==='point'?LAST:date,s='')=>'#atlas/'+k+'/'+id+'/'+asOf+(s?'/'+s:'');
  const points=publications(events,t).filter(e=>!card||view==='joins'||e[1]===card.id).map(e=>e[0]);
  const scans=card?.scans.map(([s])=>s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8))||[];
  const datesForView=view==='scans'?scans:view==='model'?[...scans,...points]:points;
@@ -40,11 +42,11 @@ export function mountAtlas(root,{cards,events,en,languageLink}){
  root.innerHTML=`
  <div class="ax-top"><div><div class="kicker">Carbon Memory · Herculaneum</div><h1>${t('Atlas zwojów','Scroll atlas')}</h1></div>
  <div class="ax-object"><label for="ax-item">${t('Obiekt','Object')}</label>
- <select id="ax-item">${allowAll?'<option value="all">'+t('Wszystkie obiekty','All objects')+'</option>':''}${cards.map(d=>'<option value="'+d.id+'" '+(d===card?'selected':'')+'>'+esc(d.label+(d.alias?' · '+d.alias:''))+'</option>').join('')}</select>
+ <select id="ax-item">${allowAll?'<option value="all">'+t('Wszystkie obiekty','All objects')+'</option>':''}${cards.filter(d=>view!=='point'||indexed(d.id)||d===card).map(d=>'<option value="'+d.id+'" '+(d===card?'selected':'')+'>'+esc(d.label+(d.alias?' · '+d.alias:''))+'</option>').join('')}</select>
  ${card?'<a class="btn" href="#obiekt/'+dId+'">'+t('Karta','Record')+' ↗</a>':''}</div></div>
  <button class="cm-view" aria-controls="ax-nav" aria-expanded="false"><span>${CM.pick('Widok','View','Vista','Vue','Ansicht','Προβολή')}</span><strong>${views[view]}</strong></button>
  <nav id="ax-nav" class="ax-nav"  aria-label="Atlas">${Object.entries(views).map(([k,v])=>'<a '+(k===view?'class="on" aria-current="page"':'')+' data-go="'+k+'" href="'+go(k)+'">'+v+'</a>').join('')}</nav>
- <div class="ax-when">
+ <div class="ax-when" ${view==='point'?'hidden':''}>
  <div class="ax-date"><button data-shift="-1" aria-label="${t('Poprzednia data','Previous date')}">‹</button><input id="ax-cal" type="date" min="${FIRST}" max="${LAST}" value="${date}" aria-label="${t('Stan na dzień','As of')}"><button data-shift="1" aria-label="${t('Następna data','Next date')}">›</button></div>
  <div class="ax-slide"><input id="ax-range" type="range" min="0" max="${day(LAST)}" value="${day(date)}" aria-label="${t('Oś czasu','Timeline')}"><div class="ax-marks"></div></div>
  <button class="btn" id="ax-reset" title="29 XII 2026">${t('Stan wydania','Latest edition')}</button>
@@ -57,7 +59,7 @@ export function mountAtlas(root,{cards,events,en,languageLink}){
  const currentId=()=>view==='joins'&&dId==='all'?'':card?.id;
  function sync(){
   const target=go(view,dId,date,sub);
-  if(location.hash!==target)history.replaceState(null,'',target);
+  if(!invalid&&location.hash!==target)history.replaceState(null,'',target);
   languageLink();
   for(const a of root.querySelectorAll('[data-go]'))a.href=go(a.dataset.go);
  }
@@ -75,6 +77,12 @@ export function mountAtlas(root,{cards,events,en,languageLink}){
   const panel=document.createElement('div');body.append(panel);
   const ctx={t,en,date,card,cards,events,id:currentId(),today:LAST,go,source,esc,csv,sub,setSub,dateText,download,setDate,changeId:newId=>location.hash=go(view,newId)};
   try{
+   if(view==='point'){
+    panel.textContent=t('Wczytywanie…','Loading…');
+    const m=await import('./point.js?v=4');
+    if(closed||version!==count)return;
+    cleanup=m.mountPoint(panel,ctx,invalid);return;
+   }
    if(view==='model'&&(date<LAST||!card.photos.some(p=>p.f.endsWith('-model.webp')))){
     historyPanel(panel,ctx);
     if(date<LAST)return;
@@ -83,7 +91,7 @@ export function mountAtlas(root,{cards,events,en,languageLink}){
     const noBody=view==='model'&&!card.photos.some(p=>p.f.endsWith('-model.webp'));
     if(!noBody){
      panel.textContent=t('Wczytywanie…','Loading…');
-     const m=await import(view==='model'?'./geometry.js?v=3':'./joins.js?v=3');
+     const m=await import(view==='model'?'./geometry.js?v=4':'./joins.js?v=3');
      if(closed||version!==count)return;
      panel.replaceChildren();
      cleanup=view==='model'?m.mountGeometry(panel,card,ctx):m.mountJoins(panel,cards,ctx);

@@ -3,7 +3,7 @@ const dateFromId=id=>id.slice(0,4)+'-'+id.slice(4,6)+'-'+id.slice(6,8);
 const chip=(v,k)=>'<div><strong>'+v+'</strong><span>'+k+'</span></div>';
 const jump=(ctx,view,id,text)=>'<a class="btn" href="'+ctx.go(view,id)+'">'+text+' ↗</a>';
 const msg=s=>'<div class="fact">'+s+'</div>';
-function datesTo(ctx,d){return ctx.events.filter(e=>e[1]===d.id&&e[0]<=ctx.date)}
+function datesTo(ctx,d){return publications(ctx.events,ctx.t).filter(e=>e[1]===d.id&&e[0]<=ctx.date)}
 // A timestamp embedded in a volume ID is independent of the public record.
 export function publications(events,t){
  const historyURL='https://scrollprize.substack.com/p/state-of-segmentation-and-rendering';
@@ -137,18 +137,18 @@ export function mountCoverage(root,ctx){
  root.innerHTML='<div class="ax-header"><h2>'+t('Pokrycie powierzchni','Surface coverage')+'</h2>'+source(d.links[0][1],'VC · '+d.label)+'</div><div class="ax-mapbox"></div><div class="ax-wraps"></div><div class="ax-all"></div>';
  const mapBox=root.querySelector('.ax-mapbox'),wraps=root.querySelector('.ax-wraps'),all=root.querySelector('.ax-all');
  const grid=cards.map(x=>{
-  const listed=datesTo(ctx,x).length>0;
-  const type=listed?4:historic?0:x.seg.some(s=>s[4])?3:x.seg.length?2:x.vol?1:0;
+  const listed=ctx.events.some(e=>e[1]===x.id&&e[0]<=date),manual=datesTo(ctx,x).length>0;
+  const type=listed?4:historic?(manual?2:0):x.seg.some(s=>s[4])?3:x.seg.length?2:x.vol?1:0;
   return {x,type};
  });
- const states=[t('Brak wpisu','No entry'),t('Wolumen','Volume'),t('Segmenty','Segments'),t('Predykcja','Prediction'),t('Odczyt w chronologii','Reading on timeline')];
+ const states=[t('Brak wpisu','No entry'),t('Wolumen','Volume'),historic?t('Ręczna segmentacja','Manual segmentation'):t('Segmenty','Segments'),t('Predykcja','Prediction'),t('Odczyt w chronologii','Reading on timeline')];
  const report=grid.map(({x,type})=>[date,x.id,states[type],...(historic?['','','']:[x.vol,x.seg.length,x.seg.filter(s=>s[4]).length]),x.links[0][1]]);
  all.innerHTML='<div class="ax-header"><h3>'+t('Mapa dokumentacji · 60 obiektów','Evidence index · 60 objects')+'</h3><button class="btn" data-export>CSV ↓</button></div><p class="ax-note">'+
  (historic?t('Wcześniejszy stan obejmuje wyłącznie datowane ogłoszenia. Grupa odniesienia to 60 dzisiejszych kart.','Earlier views include dated announcements only. The reference set is the current 60 records.'):t('Kolor oznacza rodzaj dostępnej dokumentacji. Brak wpisu może oznaczać także brak publicznych danych lub archiwum starszego typu.','Colours indicate the available documentation. Missing entries may reflect unpublished material or a legacy archive.'))+
- '</p><div class="ax-strip">'+states.map((s,i)=>!historic||i===0||i===4?'<span class="ax-ev ax-e'+i+'">'+s+' · '+grid.filter(x=>x.type===i).length+'</span>':'').join('')+'</div><div class="ax-grid">'+grid.map(({x,type})=>'<a class="ax-e'+type+(x===d?' chosen':'')+'" title="'+esc(x.label+' · '+states[type])+'" aria-label="'+esc(x.label+' · '+states[type])+'" href="'+go('gaps',x.id)+'">'+esc(x.label.replace('PHerc. ',''))+'</a>').join('')+'</div>';
+ '</p><div class="ax-strip">'+states.map((s,i)=>!historic||i===0||i===2||i===4?'<span class="ax-ev ax-e'+i+'">'+s+' · '+grid.filter(x=>x.type===i).length+'</span>':'').join('')+'</div><div class="ax-grid">'+grid.map(({x,type})=>'<a class="ax-e'+type+(x===d?' chosen':'')+'" title="'+esc(x.label+' · '+states[type])+'" aria-label="'+esc(x.label+' · '+states[type])+'" href="'+go('gaps',x.id)+'">'+esc(x.label.replace('PHerc. ',''))+'</a>').join('')+'</div>';
  all.querySelector('[data-export]').onclick=()=>csv('coverage-'+date+'.csv',[['as_of','id','documentation','volumes','segments','preview_links','source'],...report]);
  if(historic){
-  mapBox.innerHTML=msg(t('Brak datowanych map 3D dla tego dnia. Poniżej widać tylko stan potwierdzony wybranymi publikacjami.','No dated 3D map for this day. The index below uses only selected published events.'))+jump(ctx,'time',d.id,t('Wydarzenia','Events'))+' '+evidence.map(e=>source(e[4],e[0])).join(' ');
+  mapBox.innerHTML=msg(t('Brak datowanych map 3D dla tego dnia. Poniżej widać tylko stan potwierdzony wybranymi publikacjami.','No dated 3D map for this day. The index below uses only selected published events.'))+jump(ctx,'time',d.id,t('Wydarzenia','Events'))+' '+evidence.map(e=>source(e[4],e[0]+' · '+e[2])).join(' ');
   return;
  }
  const windings=new Map();

@@ -58,7 +58,7 @@ function rotation(yaw,pitch) {
   const x=Math.cos(pitch),y=Math.sin(pitch),z=Math.cos(yaw),w=Math.sin(yaw)
   return [z,w*y,w*x,0,x,-y,-w,z*y,z*x]
 }
-function drawPoints(map, points, image, depth, rot, scale, ox, oy, selected, focus, cut) {
+function drawPoints(map, points, image, depth, rot, scale, ox, oy, selected, focus, cut, hits) {
   const {width:w,height:h,data}=image
   const [a,b,c,d,e,f,g,j,k]=rot
   const [sx,sy,sz]=map.shape, max=Math.max(sx,sy,sz)
@@ -84,6 +84,7 @@ function drawPoints(map, points, image, depth, rot, scale, ox, oy, selected, foc
         const off=pi+(m&1)+(m>>1)*w
         if(depth[off]>=rank)continue
         depth[off]=rank
+        if(hits)hits[off]=1+i/3
         const ptr=4*off
         data[ptr]=color[0]*light;data[ptr+1]=color[1]*light;data[ptr+2]=color[2]*light;data[ptr+3]=255
       }
@@ -132,6 +133,7 @@ async function loadTexture(file,signal) {
   return ctx.getImageData(0,0,canvas.width,canvas.height)
 }
 
+import {file,pointID} from './locator.js?v=4'
 export function mountGeometry(root, card, {en=false,date=deadline,sub='',setSub}={}) {
   const t=(pl,eng)=>en?eng:pl, id=card.id
   const host=document.createElement('section')
@@ -160,7 +162,7 @@ export function mountGeometry(root, card, {en=false,date=deadline,sub='',setSub}
   setup().catch(()=>{if(!signal.aborted)status(t('Nie udało się otworzyć modelu 3D. Sprawdź połączenie.','Unable to open the 3D model. Check your connection.'))})
   return stop
   async function setup() {
-    const index=await load('manifest.json',true)
+    const index=await file('manifest.json',signal)
     const item=index[id]
     if(!Object.hasOwn(index,id)){
       status(t('Brak publicznej bryły 3D i zarejestrowanych powierzchni w tym wydaniu.','No public 3D body or registered surfaces in this edition.'))
@@ -173,6 +175,7 @@ export function mountGeometry(root, card, {en=false,date=deadline,sub='',setSub}
     const btn=(name,label,caption=label)=>'<button type="button" data-geo="'+name+'" title="'+caption+'" aria-label="'+caption+'">'+label+'</button>'
     host.className='geo-view'
     host.innerHTML='<div class="geo-head"><h2>'+t('Geometria 3D','3D geometry')+'</h2><div class="geo-tabs">'+btn('body',t('Bryła','Body'))+(map?btn('map',t('Powierzchnie','Surfaces')):'')+'</div></div>'+
+      '<div class="pt-pick" hidden>'+btn('pick',CM.pick('Wskaż punkt','Pick a point','Scegli un punto','Choisir un point','Punkt wählen','Επιλογή σημείου'))+'<span role="status"></span><a class="link" href="#atlas/point/'+id+'/'+deadline+'">XYZ → TIFF</a></div>'+
       '<div class="geo-stage"><canvas tabindex="0" aria-label="'+t('Obracaj strzałkami. Powiększaj klawiszami plus i minus.','Rotate with arrow keys. Zoom with plus and minus.')+'"></canvas><div class="geo-marker"></div><div class="geo-status" role="status"></div><div class="geo-zoom">'+
       btn('out','−',t('Oddal','Zoom out'))+btn('in','+',t('Przybliż','Zoom in'))+btn('reset','↺',t('Przywróć widok','Reset view'))+'</div></div>'+
       '<div class="geo-toolbar"><div class="geo-poses">'+btn('front',t('Wzdłuż','Side'))+btn('end',t('Od czoła','End'))+btn('other',t('Z góry','Top'))+btn('fit',t('Dopasuj do próbek','Fit samples'))+'</div><small>'+t('Przeciągnij, aby obrócić. Shift lub dwa palce przesuwają widok.','Drag to rotate. Shift or two fingers to pan.')+'</small></div>'+
@@ -184,6 +187,31 @@ export function mountGeometry(root, card, {en=false,date=deadline,sub='',setSub}
     const canvas=$('canvas'), ctx=canvas.getContext('2d'), menu=$('select'), slit=$('[name=cut]'), focus=$('[name=single]'), slider=$('[type=range]')
     const tips=$('.geo-detail'), refs=$('.geo-credit'), statusBar=$('.geo-status')
     const button=name=>$('[data-geo="'+name+'"]')
+    let hits, tap, picking=false
+    const pickBar=$('.pt-pick'),pickHelp=$('.pt-pick span')
+    function pickMode(on){
+      picking=on;hits=null;tap=null
+      button('pick').setAttribute('aria-pressed',String(on))
+      pickHelp.textContent=on?CM.pick('Dotknij próbki na mapie.','Tap a sample on the map.','Tocca un campione sulla mappa.','Touchez un échantillon sur la carte.','Tippe auf einen Punkt.','Αγγίξτε ένα σημείο στον χάρτη.'):''
+      canvas.classList.toggle('pt-cross',on)
+      schedule()
+    }
+    function pickAt(ev){
+      if(!hits||!points||!surface||!picking)return
+      const r=canvas.getBoundingClientRect(),w=canvas.width,h=canvas.height
+      const x=(ev.clientX-r.left)*w/r.width,y=(ev.clientY-r.top)*h/r.height
+      const d=Math.ceil(8*Math.max(w/r.width,h/r.height))
+      let best=64,hit=0
+      for(let j=Math.max(0,Math.floor(y)-d);j<=Math.min(h-1,y+d);j++)
+       for(let i=Math.max(0,Math.floor(x)-d);i<=Math.min(w-1,x+d);i++){
+        const key=hits[j*w+i]
+        if(!key)continue
+        const score=((i+.5-x)*r.width/w)**2+((j+.5-y)*r.height/h)**2
+        if(score<best){best=score;hit=key}
+       }
+      if(!hit){pickHelp.textContent=CM.pick('Puste miejsce. Wskaż kolorowy punkt.','No sample here. Tap a coloured point.','Tocca un punto colorato.','Touchez un point coloré.','Einen farbigen Punkt wählen.','Αγγίξτε ένα χρωματιστό σημείο.');return}
+      location.hash='#atlas/point/'+id+'/'+deadline+'/'+pointID(map.vol,hit-1)
+    }
     let surface=false, points, pending=false, yaw=.34,pitch=.38,zoom=1, dx=0,dy=0
     const selected=()=>Number(menu.value)
     if(map){
@@ -217,7 +245,8 @@ export function mountGeometry(root, card, {en=false,date=deadline,sub='',setSub}
         const [U,V,Z]=map.shape,extent=[Z,U,V]
         const span=i=>extent.reduce((v,s,l)=>v+Math.abs(rot[i+l]*s),0)
         scale=.83*zoom*Math.min(W/span(0),H/span(3))
-        const count=drawPoints(map,points,image,depth,rot,scale,ox,oy,selected(),focus.checked,cut)
+        if(picking){if(hits?.length!==W*H)hits=new Uint32Array(W*H);else hits.fill(0)}
+        const count=drawPoints(map,points,image,depth,rot,scale,ox,oy,selected(),focus.checked,cut,hits)
         statusBar.textContent=count?'':t('Brak próbek w tym zakresie','No samples in this range')
       }else{
         const {pos}=model
@@ -298,6 +327,8 @@ export function mountGeometry(root, card, {en=false,date=deadline,sub='',setSub}
       button('fit').hidden=!surface
       button('fit').disabled=!points
       $('.geo-slice').hidden=!surface
+      pickBar.hidden=!surface
+      if(!surface)pickMode(false)
       track.hidden=!surface||!points
       for (const [cmd,label,plane] of [['front',t('Wzdłuż','Side'),'XZ'],['end',t('Od czoła','End'),'XY'],['other',t('Z góry','Top'),'YZ']]){
         const b=button(cmd);b.textContent=surface?plane:label;b.setAttribute('aria-label',b.textContent);b.title=b.textContent
@@ -326,10 +357,10 @@ export function mountGeometry(root, card, {en=false,date=deadline,sub='',setSub}
       if(pending)return
       pending=true
       try{
-        const data=await load(id+'.xyz')
+        const data=await file(id+'.xyz',signal)
         if(signal.aborted)return
         if(data.byteLength!==map.segments.reduce((n,s)=>n+6*s.count,0))throw Error('Invalid point data')
-        points=new Uint16Array(data)
+        points=data
         button('fit').disabled=false
         traceZ();schedule()
       }catch{
@@ -372,6 +403,7 @@ export function mountGeometry(root, card, {en=false,date=deadline,sub='',setSub}
       const cmd=ev.target.closest('[data-geo]')?.dataset.geo
       if(!cmd)return
       if(cmd==='map'||cmd==='body'){show(cmd==='map');remember()}
+      else if(cmd==='pick')pickMode(!picking)
       else if(cmd==='fit')fitSamples()
       else if(cmd==='in'||cmd==='out')magnify(cmd==='in'?1.32:1/1.32)
       else reset(cmd)
@@ -410,11 +442,14 @@ export function mountGeometry(root, card, {en=false,date=deadline,sub='',setSub}
     canvas.onpointerdown=ev=>{
       if(ev.button!==0||pointers.size>=2)return
       pointers.set(ev.pointerId,[ev.clientX,ev.clientY])
+      tap=picking&&pointers.size===1?[ev.clientX,ev.clientY]:null
       canvas.setPointerCapture(ev.pointerId)
     }
     canvas.onpointermove=ev=>{
       const last=pointers.get(ev.pointerId)
       if(!last)return
+      if(tap&&Math.hypot(ev.clientX-tap[0],ev.clientY-tap[1])<5)return
+      tap=null
       const x=ev.clientX-last[0], y=ev.clientY-last[1]
       const prev=pointers.size===2?pairDistance():null
       pointers.set(ev.pointerId,[ev.clientX,ev.clientY])
@@ -425,7 +460,11 @@ export function mountGeometry(root, card, {en=false,date=deadline,sub='',setSub}
       }else{yaw+=x*.009;pitch+=y*.009}
       schedule()
     }
-    canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=ev=>pointers.delete(ev.pointerId)
+    canvas.onpointerup=ev=>{
+      if(pointers.delete(ev.pointerId)&&tap&&Math.hypot(ev.clientX-tap[0],ev.clientY-tap[1])<5)pickAt(ev)
+      tap=null
+    }
+    canvas.onpointercancel=canvas.onlostpointercapture=ev=>{pointers.delete(ev.pointerId);tap=null}
     canvas.ondblclick=()=>reset()
     observer=new ResizeObserver(schedule)
     observer.observe(canvas)

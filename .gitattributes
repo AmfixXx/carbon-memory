@@ -1,0 +1,9 @@
+library/atlas/geo/*.xyz binary
+library/atlas/geo/*.uv binary
+library/atlas/geo/*.box binary
+library/atlas/geo/*.json text eol=lf
+library/atlas/geo/*.py text eol=lf
+library/atlas/geo/coordinates.csv text eol=lf
+validation/*.csv text eol=lf
+validation/*.json text eol=lf
+tools/*.csv text eol=lf

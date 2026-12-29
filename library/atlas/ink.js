@@ -23,6 +23,7 @@ function passages(t){
   ['read',17,24,55,26,t('Owinięcia 68–96','Wraps 68–96'),t('Przybliżony obszar wiersza w opublikowanym kadrze.','Approximate line region in the published crop.')]]
  };
 }
+import {showFrame} from './frames.js?v=4';
 export function mountInk(root,ctx){
  const {t,date,today,card:d,cards,events,go,esc,source,sub,setSub,download,dateText}=ctx;
  const rows=events.filter(e=>e[1]===d.id&&e[0]<=date);
@@ -89,11 +90,12 @@ export function mountInk(root,ctx){
   img.src='media/'+v.f;
   const href=v.row?.[4]||d.links[0][1];
   $('#ax-explain').innerHTML='<div class="ax-inktype ax-'+v.type+'">'+names[v.type]+'</div><h3>'+esc(v.c)+'</h3>'+
-   (v.segment?'<code>'+esc(v.segment[2])+'</code>':'')+
+   (v.segment?'<code>'+esc(v.segment[2])+'</code><div class="pt-frame"></div>':'')+
    '<p class="ax-note">'+(v.type==='model'?t('Ta mapa to wynik modelu. Nie pozwala sama potwierdzić litery.','The map is a model output. It cannot confirm letters on its own.'):t('Odczyt dotyczy fragmentu ilustracji. Ramki wyznaczono ręcznie na potrzeby nawigacji. Nie są maskami znaków.','The reading applies to part of the figure. Hand-placed navigation boxes do not delineate individual glyphs.'))+'</p>'+
    (regions.length?'<div class="inline">'+['read','maybe'].filter(k=>regions.some(r=>r[0]===k)).map(k=>'<label class="ax-inktype ax-'+k+'"><input checked type="checkbox" data-show="'+k+'">'+names[k]+'</label>').join('')+'</div>':'')+
    regions.map(([k,x,y,w,h,title,note],n)=>'<button class="ax-reading ax-'+k+'" data-jump="'+n+'"><b>'+(n+1)+' · '+esc(title)+'</b><br>'+esc(note)+'</button>').join('')+
    '<div class="ax-foot">'+source(href,v.row?dateText(v.row[0]):'VC · '+d.label)+' · '+source(v.u,t('Źródło obrazu','Image source'))+'</div>';
+  if(v.segment&&date===today)showFrame($('.pt-frame'),d.id,today,v.segment);
   for(const box of root.querySelectorAll('[data-show]'))box.onchange=()=>{
    for(const e of root.querySelectorAll('.ax-rect.ax-'+box.dataset.show+',.ax-reading.ax-'+box.dataset.show))e.hidden=!box.checked;
   };

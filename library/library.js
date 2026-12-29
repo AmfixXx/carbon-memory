@@ -80,6 +80,7 @@ function home(){
   feature();
   $('hero').insertAdjacentHTML('afterend','<section class="atlasTease">'+[
    ['3D','atlas/model/PHerc1667',L('Obróć zwój','Rotate a scroll')],
+   ['XYZ','atlas/point/PHerc1667',CM.pick('Znajdź punkt','Locate a point','Trova un punto','Situer un point','Punkt finden','Εντοπισμός σημείου')],
    ['XY','atlas/ink/PHerc0172',L('Zbadaj pismo','Explore the writing')],
    ['Δt','atlas/time',L('Cofnij czas','Go back in time')]
   ].map(([sym,h,v])=>'<a href="#'+h+'"><span>'+sym+'</span>'+v+icon('next')+'</a>').join('')+'</section>');
@@ -285,6 +286,7 @@ document.addEventListener('click',e=>{
 });
 let priorHash,closeAtlas, routeRun=0,lastRoute='#zbiory';
 function route(){
+ if(location.hash==='#demo')history.replaceState(null,'','#atlas/point/PHerc0500P2/2026-12-29/v20250820143440~p30967~935.0413208007812~1283.6982421875~4129.51025390625');
  const run=++routeRun;
  closeAtlas?.();closeAtlas=null;
 
@@ -307,7 +309,7 @@ function route(){
    const isAtlas=page==='atlas';
    app.innerHTML='<div class="atlasRoot" aria-live="polite">…</div>';
    const root=app.firstElementChild;
-   import(isAtlas?'./atlas/atlas.js?v=3':'./atlas/updates.js?v=3').then(m=>{
+   import(isAtlas?'./atlas/atlas.js?v=4':'./atlas/updates.js?v=3').then(m=>{
      if(run!==routeRun)return;
      const destroy=isAtlas?m.mountAtlas(root,{cards,events,en:isEN,languageLink}):m.mountUpdates(root,{en:isEN});
      if(typeof destroy==='function')closeAtlas=destroy;

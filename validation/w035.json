@@ -1,0 +1,21 @@
+{
+  "tutorial": "https://scrollprize.org/tutorial5",
+  "object": "PHerc0139",
+  "folder": "20260317000000-w035_2026031718",
+  "volume": "20250728140407",
+  "volume_metadata": "https://vesuvius-challenge-open-data.s3.us-east-1.amazonaws.com/PHerc0139/volumes/20250728140407-9.362um-1.2m-113keV-masked.zarr/0/.zarray",
+  "volume_sha256": "562679cffc09a94b7342a38c37e49f433a4dfa6e3c93b7599dbeaec791186a35",
+  "shape_zyx": [20974, 6621, 6621],
+  "tutorial_mesh": {
+    "url": "https://vesuvius-challenge-open-data.s3.us-east-1.amazonaws.com/PHerc0139/segments/20260317000000-w035_2026031718/mesh/20260317000000-on-20250728140407-9.362um.tifxyz/meta.json",
+    "sha256": "11752e63185cc6bc8842cf6f4d7aef84a7e3ec7b0b4eb5c10bf99842e7cd8dda",
+    "scale": [0.05000000074505806, 0.05000000074505806],
+    "bbox_z": [2843.08154296875, 8061.2626953125]
+  },
+  "atlas_mesh": {
+    "url": "https://vesuvius-challenge-open-data.s3.us-east-1.amazonaws.com/PHerc0139/segments/20260317000000-w035_2026031718/mesh/20260317000000-on-20250728140407-9.362um-t2.tifxyz/meta.json",
+    "sha256": "093a45d902f6361c4d3d8a01ef5f29c92c37d0efbc64f97a8b2dcd1672ce4347",
+    "scale": [0.048780741975823265, 0.048780741975823265],
+    "bbox_z": [2825.48583984375, 8080.6845703125]
+  }
+}
