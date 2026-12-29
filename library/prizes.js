@@ -92,6 +92,7 @@ window.CMPrizes=(()=>{
  const decision=p('Stan na','As of','Al','Au','Stand','Στις')+' 29.12.2026';
  const date=d=>new Intl.DateTimeFormat(CM.locale,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(d));
  const money=n=>n.toLocaleString(CM.locale)+' USD';
+ const ended=day=>Date.now()>Date.parse(day+'T23:59:59'+(day==='2027-06-25'?'-07:00':'-08:00'));
  const groups=[
   ['3D Ink Detection',150000,'2027-01-10','3d-ink-detection-prize',p('Jedna metoda wykrywania atramentu bezpośrednio w skanach 3D. Ocena obejmuje 13 zwojów.','One method for detecting ink directly in 3D scans, evaluated across 13 scrolls.','Un metodo per rilevare l’inchiostro direttamente nelle scansioni 3D, valutato su 13 rotoli.','Une méthode pour détecter l’encre dans les scans 3D, évaluée sur 13 rouleaux.','Eine Methode zur direkten Tintenerkennung in 3D-Scans, geprüft an 13 Rollen.','Μία μέθοδος ανίχνευσης μελανιού απευθείας στις τρισδιάστατες σαρώσεις, με αξιολόγηση σε 13 κυλίνδρους.')],
   ['Grand Prize 2027',800000,'2027-06-25','2027-grand-prize',p('Pierwsze miejsce za rozwinięcie i odtworzenie czytelnego tekstu całego zwoju. Pula dla czterech miejsc wynosi 1 mln USD.','First place for fully unwrapping one scroll and making it readable. Four places share a total of USD 1 million.','Primo premio per lo svolgimento e la lettura di un rotolo intero. Un milione di USD in totale per quattro premi.','Premier prix pour le déroulement et la restitution lisible d’un rouleau entier. Un million USD au total pour quatre prix.','Erster Platz für eine vollständig entrollte und lesbare Rolle. Insgesamt eine Million USD für vier Plätze.','Πρώτο βραβείο για πλήρες ξετύλιγμα και αναγνώσιμο κείμενο ενός κυλίνδρου. Σύνολο ενός εκατομμυρίου USD για τέσσερις θέσεις.')],
@@ -114,8 +115,7 @@ window.CMPrizes=(()=>{
   const phase=p('O co można się ubiegać?','Open when checked','Bandi aperti alla verifica','Concours ouverts à la vérification','Bei Prüfung offen','Ανοιχτοί διαγωνισμοί κατά τον έλεγχο');
   const expired=p('Termin minął','Deadline passed','Termine scaduto','Échéance passée','Frist abgelaufen','Η προθεσμία έληξε');
   const draw=([name,amount,day,key,goal])=>{
-   const ended=Date.now()>Date.parse(day+'T23:59:59'+(day==='2027-06-25'?'-07:00':'-08:00'));
-   return '<article><div class="kicker">'+(ended?expired+' · ':'')+date(day)+' · 23:59 PT</div><h3>'+ext(rules+'#'+key,name)+'</h3><strong>'+money(amount)+'</strong><p>'+goal+'</p></article>';
+   return '<article><div class="kicker">'+(ended(day)?expired+' · ':'')+date(day)+' · 23:59 PT</div><h3>'+ext(rules+'#'+key,name)+'</h3><strong>'+money(amount)+'</strong><p>'+goal+'</p></article>';
   };
   const eligible=p('Wolumeny dopuszczone w Grand Prize i 3D Ink','Eligible Grand Prize and 3D Ink volumes','Volumi ammessi al Grand Prize e al 3D Ink','Volumes admis au Grand Prize et à 3D Ink','Zugelassene Volumen für Grand Prize und 3D Ink','Επιλέξιμοι όγκοι για Grand Prize και 3D Ink');
   const selected=id&&volumes[id]?[id]:id?[]:Object.keys(volumes);
@@ -128,7 +128,7 @@ window.CMPrizes=(()=>{
   const note=p('Wybór nagród powiązanych z konkretnymi zwojami. Daty dotyczą ogłoszeń lub wskazanej wersji wykazu VC.','Selected awards tied to individual scrolls. Dates refer to announcements or the linked VC list revision.','Selezione di premi per singoli rotoli. Date degli annunci o delle versioni dell’elenco VC.','Sélection de prix liés à des rouleaux précis. Dates des annonces ou des versions de la liste VC.','Auswahl von Preisen für einzelne Rollen. Daten der Bekanntgabe oder des VC-Listeneintrags.','Επιλεγμένα βραβεία ανά κύλινδρο με ημερομηνίες ανακοινώσεων ή έκδοσης καταλόγου VC.');
   const pub=p('Ogłoszenie','Announcement','Annuncio','Annonce','Bekanntgabe','Ανακοίνωση');
   app.innerHTML='<section class="cm-prizes">'+headline('Vesuvius Challenge · '+decision,title,'')+
-   '<div class="cm-prize-nav">'+choose('award-filter',id||'all',label,[['all',all],...cards.map(d=>[d.id,d.label])])+
+   '<div class="cm-prize-nav"><a class="cg-return" href="'+(id?CMGuide.url(id):'#badania')+'">'+CMGuide.t('plan')+' →</a>'+choose('award-filter',id||'all',label,[['all',all],...cards.map(d=>[d.id,d.label])])+
    (id?'<a class="link" href="#nagrody">'+all+' →</a> <a class="link" href="#obiekt/'+id+'">'+card.label+' ↗</a>':'')+
    '<button class="btn" id="to-results">'+win+' · '+rows.length+' ↓</button></div>'+
    '<h2>'+phase+'</h2><div class="cm-rounds">'+(scope.length?scope.map(draw).join(''):'<p>'+notListed+' '+ext(rules+'#progress-prizes','Progress')+'</p>')+'</div>'+volBox+
@@ -138,5 +138,5 @@ window.CMPrizes=(()=>{
   document.getElementById('award-filter').onchange=e=>location.hash='nagrody/'+e.target.value;
   document.getElementById('to-results').onclick=()=>{const el=document.getElementById('cm-results');el.focus();el.scrollIntoView()};
  }
- return {label,link,render,brief,volumes,past};
+ return {label,link,render,brief,volumes,past,groups,money,date,ended};
 })();

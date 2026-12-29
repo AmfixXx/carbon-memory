@@ -43,7 +43,7 @@ const pct=d=>d.pct?(d.pct===100?'':'≈ ')+d.pct+'%':T('Brak oszacowania');
 const getSaved=()=>{try{return new Set(JSON.parse(localStorage.getItem('herculaneum-v1')||'[]').filter(i=>all.has(i)))}catch{return new Set}};
 const saved=getSaved();let page='',idx=0,mode='grid',tab='data',sel=0,focusId='',prevList='zbiory',pair=['PHerc0846A','PHerc0846B'],pairview=[0,0],restoreY=0,lastGrid='';
 const defaults={q:'',cat:'all',access:'',loc:'',sort:'',style:'auto'},F={...defaults};
-const links=[['zbiory',T('Zbiory')],['atlas',L('Atlas','Atlas')],['odkrycia',T('Odkrycia')],['nagrody',CMPrizes.label],['aktualnosci',L('Nowości','News')],['inwentarz',T('Inwentarz')],['porownaj',T('Porównaj')],['zapisane',T('Zapisane')],['zrodla',T('Źródła')]];
+const links=[['badania',CMGuide.t('start')],['zbiory',T('Zbiory')],['atlas',L('Atlas','Atlas')],['odkrycia',T('Odkrycia')],['nagrody',CMPrizes.label],['aktualnosci',L('Nowości','News')],['inwentarz',T('Inwentarz')],['porownaj',T('Porównaj')],['zapisane',T('Zapisane')],['zrodla',T('Źródła')]];
 const cssImage=f=>f?.t===T('Fotografia')?'white':/Bryła|Fotogrametria|Model|Photogrammetry/.test(f?.t)?'dark':f?'ink':'';
 const aliasOf=d=>(d.alias||'').replace(/^Scroll /,CM.pick('Zwój ','Scroll ','Rotolo ','Rouleau ','Rolle ','Κύλινδρος '));
 const catalogSearch=d=>norm([d.id,d.label,d.alias,aliasOf(d),d.site,d.city,d.title,d.by,d.desc,d.stage,d.type,d.note,...d.scans.flat(3),...d.seg.map(s=>s.slice(0,3))].join(" "));
@@ -64,7 +64,7 @@ function nav(){
   const menu=document.createElement('details');
   menu.className='cm-more';
   menu.innerHTML='<summary>'+CM.pick('Więcej','More','Altro','Plus','Mehr','Περισσότερα')+'</summary><div></div>';
-  for(const a of [...$('nav').children])if(['#aktualnosci','#inwentarz','#zrodla','#zapisane'].includes(a.hash))menu.lastChild.append(a);
+  for(const a of [...$('nav').children])if(['#porownaj','#aktualnosci','#inwentarz','#zrodla','#zapisane'].includes(a.hash))menu.lastChild.append(a);
   $('nav').append(menu);
  }
 }
@@ -430,9 +430,10 @@ function route(){
 
  if(viewer.open)viewer.close();
  const [p,id,f]=location.hash.slice(1).split('/'),old=page;
- page=p==='obiekt'&&all.has(id)?p:links.some(e=>e[0]===p)?p:'zbiory';
+ page=!p?'badania':p==='obiekt'&&all.has(id)?p:links.some(e=>e[0]===p)?p:'zbiory';
  nav();languageLink();
  document.title=(page==='obiekt'?get(id).label:links.find(e=>e[0]===page)[1])+L(' · Biblioteka Herkulanum · Carbon Memory'," · Herculaneum Library · Carbon Memory");
+ if(page==='badania')CMGuide.render(app,id,f,{cards,events,esc,ext});
  if(page==='zbiory'||page==='zapisane'){if(old&&page==='zbiory'&&!id&&old!=='obiekt'){F.q=''}home(id)}
  if(page==='obiekt'){
   if(old&&old!=='obiekt'){if(prevList!==old||!lastRoute.startsWith('#'+old))lastRoute=priorHash||'#zbiory';prevList=old;restoreY=window.scrollY;nav()}
@@ -448,7 +449,7 @@ function route(){
    const isAtlas=page==='atlas';
    app.innerHTML='<div class="atlasRoot" aria-live="polite">…</div>';
    const root=app.firstElementChild;
-   import(isAtlas?'./atlas/atlas.js?v=7':'./atlas/updates.js?v=3').then(m=>{
+   import(isAtlas?'./atlas/atlas.js?v=9':'./atlas/updates.js?v=3').then(m=>{
      if(run!==routeRun)return;
      const destroy=isAtlas?m.mountAtlas(root,{cards,events,en:isEN,languageLink}):m.mountUpdates(root,{en:isEN});
      if(typeof destroy==='function')closeAtlas=destroy;

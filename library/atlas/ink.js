@@ -1,4 +1,4 @@
-import {historyPanel} from './evidence.js?v=7';
+import {historyPanel} from './evidence.js?v=9';
 // Rectangles in percentages of the published figures, manually located for navigation.
 // They identify passages, not individual glyph masks or coordinates in CT.
 function passages(t){

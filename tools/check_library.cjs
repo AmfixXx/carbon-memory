@@ -21,15 +21,37 @@ function check(day,id,url){
   assert.equal(new URL(url).protocol,'https:');
 }
 for(let n=0;n<6;n++){
-  global.CM={pick:(...texts)=>{
+  global.CM={locale:['pl','en','it','fr','de','el'][n],pick:(...texts)=>{
     assert.equal(texts.length,6);
     assert(texts[n]?.trim());
     return texts[n];
   }};
-  for(const file of ['../library/chronicle.js','../library/prizes.js']){
+  for(const file of ['../library/chronicle.js','../library/prizes.js','../library/guide.js']){
     delete require.cache[require.resolve(file)];
     require(file);
   }
+  const root={},context={cards,events,esc:String,ext:(u,t)=>u+' '+t};
+  global.document={};
+  CMGuide.render(root,undefined,undefined,context);
+  assert(root.innerHTML.includes('#atlas/ink/PHerc0211/2026-11-15'));
+  assert(root.innerHTML.includes('xyz.20261028201525.0.all'));
+  assert.equal((root.innerHTML.match(/class="cg-options"/g)||[]).length,3);
+  assert.equal((root.innerHTML.match(/href="#badania\/PHerc\d+\/grand"/g)||[]).length,14);
+  for(const id of Object.keys(CMPrizes.volumes)){
+    CMGuide.render(root,id,'grand',context);
+    assert(root.innerHTML.includes(catalogue.get(id).label));
+    assert(root.innerHTML.includes(CMPrizes.volumes[id][0]));
+    assert(!root.innerHTML.includes('undefined'));
+  }
+  CMGuide.render(root,'PHerc1447','grand',context);
+  assert(root.innerHTML.includes('xyz.20260928183145.0.all'));
+  assert(!root.innerHTML.includes('20261223111419'));
+  CMGuide.render(root,'PHercParis4','title',context);
+  assert(root.innerHTML.includes('#first-title-prize'));
+  CMGuide.render(root,'PHerc0211','ink',context);
+  assert(!root.innerHTML.includes('#atlas/ink/'));
+  assert(Object.keys(CMPrizes.volumes).every(k=>root.innerHTML.includes(CMPrizes.volumes[k][0])));
+  for(const card of cards)assert(CMGuide.embedded(card,context).includes(card.label));
   const dated=CMHistory.entries(events);
   for(const [day,id,title,f,url] of dated){
     check(day,id,url);

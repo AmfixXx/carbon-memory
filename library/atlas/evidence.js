@@ -134,14 +134,22 @@ export function mountCoverage(root,ctx){
  const historic=date<today;
  const evidence=datesTo(ctx,d);
  const pts=new AbortController();
- root.innerHTML='<div class="ax-header"><h2>'+t('Pokrycie powierzchni','Surface coverage')+'</h2>'+source(d.links[0][1],'VC · '+d.label)+'</div><div class="ax-mapbox"></div><div class="ax-wraps"></div><div class="ax-all"></div>';
+ const g=CMGuide.t;
+ const deep=!historic&&/^(ZX|ZY|XY)(~[0-9]+)?$/.test(sub);
+ const fold=CMGuide.fold;
+ const lead=historic?'':CMGuide.embedded(d,{cards,events:ctx.events,esc,ext:source});
+ const map='<div class="ax-mapbox"></div>';
+ const chart=fold(g('coverage'),'<p class="cg-note">'+g('legend')+'</p>'+map,'id="cg-chart"'+(deep?' open':''));
+ const details=fold(g('wrap'),'<div class="ax-wraps"></div>','hidden')+fold(g('docs'),'<div class="ax-all"></div>');
+ root.innerHTML=(historic?map:deep?'':lead)+'<section class="cg-extra">'+
+   (historic?'':chart)+details+'</section>'+(deep?fold(g('plan'),lead):'');
  const mapBox=root.querySelector('.ax-mapbox'),wraps=root.querySelector('.ax-wraps'),all=root.querySelector('.ax-all');
  const grid=cards.map(x=>{
   const listed=ctx.events.some(e=>e[1]===x.id&&e[0]<=date),manual=datesTo(ctx,x).length>0;
   const type=listed?4:historic?(manual?2:0):x.seg.some(s=>s[4])?3:x.seg.length?2:x.vol?1:0;
   return {x,type};
  });
- const states=[t('Brak wpisu','No entry'),t('Wolumen','Volume'),historic?t('Ręczna segmentacja','Manual segmentation'):t('Segmenty','Segments'),t('Predykcja','Prediction'),t('Odczyt w chronologii','Reading on timeline')];
+ const states=[t('Brak wpisu','No entry'),t('Wolumen','Volume'),historic?t('Ręczna segmentacja','Manual segmentation'):t('Segmenty','Segments'),t('Predykcja','Prediction'),CM.pick('Datowana publikacja','Dated publication','Pubblicazione datata','Publication datée','Datierte Publikation','Χρονολογημένη δημοσίευση')];
  const report=grid.map(({x,type})=>[date,x.id,states[type],...(historic?['','','']:[x.vol,x.seg.length,x.seg.filter(s=>s[4]).length]),x.links[0][1]]);
  all.innerHTML='<div class="ax-header"><h3>'+t('Mapa dokumentacji · 60 obiektów','Evidence index · 60 objects')+'</h3><button class="btn" data-export>CSV ↓</button></div><p class="ax-note">'+
  (historic?t('Wcześniejszy stan obejmuje wyłącznie datowane ogłoszenia. Grupa odniesienia to 60 dzisiejszych kart.','Earlier views include dated announcements only. The reference set is the current 60 records.'):t('Kolor oznacza rodzaj dostępnej dokumentacji. Brak wpisu może oznaczać także brak publicznych danych lub archiwum starszego typu.','Colours indicate the available documentation. Missing entries may reflect unpublished material or a legacy archive.'))+
@@ -159,6 +167,7 @@ export function mountCoverage(root,ctx){
   for(let n=+m[1];n<=last;n++){if(!windings.has(n))windings.set(n,[]);windings.get(n).push([s,i])}
  });
  if(windings.size>1){
+  wraps.closest('details').hidden=false;
   const first=Math.min(...windings.keys()),last=Math.max(...windings.keys());
   const wind=n=>'w'+String(n).padStart(3,'0');
   wraps.innerHTML='<h3>'+t('Numery owinięć w nazwach segmentów','Wrap numbers in segment names')+'</h3><p class="ax-note">'+t('Kreskowanie oznacza numer niewystępujący w rozpoznanych nazwach. Numeracja bywa nieciągła. Luka nie dowodzi, że nikt nie zbadał tego miejsca.','Hatching marks a missing number among recognised labels. Numbering can skip values. A gap does not prove that the region is unexplored.')+'</p><div class="ax-grid">'+
@@ -189,7 +198,11 @@ export function mountCoverage(root,ctx){
   const planes=['ZX','ZY','XY'];
   let [plane,cell]=sub.split('~');
   if(!planes.includes(plane))plane='ZX';
-  const notice=t('Widzisz rzut próbki punktów segmentów na dwie osie skanu. Puste pole oznacza brak punktów w próbce. Może wypadać w powietrzu, poza papierem lub w miejscu badanym inną metodą.','This is a projection of sampled segment points. An empty cell has no points in this sample. It may fall in air, off the papyrus or in a region studied another way.');
+  const notice=CMGuide.t('explain');
+  const scope='<details class="cg-scope"><summary>'+g('index')+'</summary><p>'+g('segments')+' · '+map.segments.length+
+    '<br>'+g('points')+' · '+(points.length/3).toLocaleString(CM.locale)+'</p>'+
+    (d.grand?'<p>'+t('Indeks pomija jedną trzecią zakresu Z o najniższych wartościach. Może zawierać punkty z obszaru oceny 3D Ink. Nie używaj go do treningu modeli w tym konkursie.','This index omits the lowest third of Z. It may include points reserved for 3D Ink evaluation. Do not use it to train models for that prize.')+'</p>':'')+'</details>';
+  const labels={ZX:CMGuide.t('side'),ZY:CMGuide.t('other'),XY:CMGuide.t('end')};
   function draw(){
    const [u,v]=[...plane].map(a=>'XYZ'.indexOf(a)),sx=map.shape[u],sy=map.shape[v];
    const nx=Math.max(8,Math.round(52*sx/Math.max(sx,sy))),ny=Math.max(8,Math.round(52*sy/Math.max(sx,sy)));
@@ -201,16 +214,18 @@ export function mountCoverage(root,ctx){
      const bin=bins[y*nx+x];bin.n++;bin.ids.add(j);base+=3;
     }
    });
-   const blocked=i=>d.grand&&((u===2&&i%nx/nx<1/3)||(v===2&&Math.floor(i/nx)/ny<1/3));
+   // The index already excludes low-Z surfaces. Do not mask valid samples
+   // in the first bin that straddles the boundary.
+   const blocked=i=>d.grand&&((u===2&&(i%nx+1)/nx<=1/3)||(v===2&&(Math.floor(i/nx)+1)/ny<=1/3));
    const pos=i=>[i%nx,Math.floor(i/nx)];
    const range=(x,n,size)=>[Math.floor(x*size/n),Math.ceil((x+1)*size/n)-1];
    const info=i=>{
     const [x,y]=pos(i);
     return [plane[0],...range(x,nx,sx),plane[1],...range(y,ny,sy),blocked(i)?'excluded':bins[i].n,blocked(i)?'':[...bins[i].ids].map(j=>map.segments[j].folder).join(' | ')];
    };
-   mapBox.innerHTML='<div class="ax-header"><div class="inline">'+planes.map(k=>'<button class="tag '+(plane===k?'active':'')+'" data-axis="'+k+'">'+k+'</button>').join('')+'</div><button class="btn" data-grid>CSV ↓</button></div>'+
+   mapBox.innerHTML='<div class="ax-header"><div class="inline">'+planes.map(k=>'<button class="tag '+(plane===k?'active':'')+'" aria-pressed="'+(plane===k)+'" data-axis="'+k+'">'+labels[k]+' · '+k+'</button>').join('')+'</div><button class="btn" data-grid>CSV ↓</button></div>'+
     '<div class="ax-projection"><div><div class="ax-plot"><canvas width="'+nx*16+'" height="'+ny*16+'" tabindex="0" aria-label="'+t('Przesuwaj kursor strzałkami','Move cursor with arrow keys')+'"></canvas></div><div class="ax-meta">→ '+plane[0]+' · ↓ '+plane[1]+' · '+nx+' × '+ny+' · '+(map.um*sx/nx/1000).toFixed(2)+' × '+(map.um*sy/ny/1000).toFixed(2)+' mm / '+t('pole','cell')+'</div></div>'+
-    '<aside role="none"><div class="kicker">'+t('Wolumen','Volume')+' · '+map.vol+'</div><p class="ax-note">'+notice+'</p><div class="ax-legend">'+t('Zielony · punkty segmentów. Ciemny · brak punktów.','Green · segment points. Dark · no points.')+(d.grand?' '+t('Szary · wyłączony zakres Z. Pominięto segmenty przecinające ten zakres.','Grey · excluded Z range. Segments crossing this range are omitted.'):'')+'</div><div class="ax-cell" aria-live="polite"></div>'+jump(ctx,'model',d.id,t('Widok przestrzenny','3D view'))+'</aside></div>';
+    '<aside role="none"><div class="kicker">'+t('Wolumen','Volume')+' · '+map.vol+'</div><p class="ax-note">'+notice+'</p>'+scope+'<div class="ax-cell" aria-live="polite"></div>'+jump(ctx,'model',d.id,t('Widok przestrzenny','3D view'))+'</aside></div>';
    const canvas=mapBox.querySelector('canvas'),g=canvas.getContext('2d');
    const max=Math.log1p(Math.max(...bins.map(x=>x.n)));
    const start=bins.findIndex((b,i)=>!!b.n&&!blocked(i));
@@ -229,13 +244,23 @@ export function mountCoverage(root,ctx){
     if(update)setSub(plane+'~'+i);
    }
    canvas.onclick=e=>{const r=canvas.getBoundingClientRect();const i=Math.floor((e.clientX-r.left)*nx/r.width)+nx*Math.floor((e.clientY-r.top)*ny/r.height);if(bins[i])highlight(i,true)};
-   canvas.onkeydown=e=>{const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-nx,ArrowDown:nx}[e.key];if(delta){e.preventDefault();if(bins[cursor+delta])highlight(cursor+delta,true)}};
+   canvas.onkeydown=e=>{const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-nx,ArrowDown:nx}[e.key];if(delta){e.preventDefault();if(Math.abs(delta)===1&&Math.floor(cursor/nx)!==Math.floor((cursor+delta)/nx))return;if(bins[cursor+delta])highlight(cursor+delta,true)}};
    highlight(cursor,false);
-   for(const b of mapBox.querySelectorAll('[data-axis]'))b.onclick=()=>{plane=b.dataset.axis;cell=undefined;setSub(plane);draw()};
+   for(const b of mapBox.querySelectorAll('[data-axis]'))b.onclick=()=>{plane=b.dataset.axis;cell=undefined;setSub(plane);draw();mapBox.querySelector('[aria-pressed=true]').focus({preventScroll:true})};
    mapBox.querySelector('[data-grid]').onclick=()=>csv(d.id+'-'+plane+'-sample.csv',[['as_of','object','volume','axis_u','min_u_vx','max_u_vx','axis_v','min_v_vx','max_v_vx','sample_points','segment_ids'],...bins.map((_,i)=>[date,d.id,map.vol,...info(i)])]);
   }
   draw();
  }
- build().catch(e=>{if(!pts.signal.aborted)mapBox.textContent=t('Nie udało się wczytać mapy. Odśwież stronę.','Unable to load map. Reload the page.')});
+ const chartPanel=root.querySelector('#cg-chart');
+ let loaded=false;
+ function toggle(){
+  if(pts.signal.aborted)return;
+  if(!chartPanel.open){setSub('');return}
+  if(loaded){setSub(mapBox.querySelector('[aria-pressed=true]')?.dataset.axis||'ZX');return}
+  loaded=true;
+  if(!deep)setSub('ZX');
+  build().catch(e=>{if(!pts.signal.aborted)mapBox.textContent=t('Nie udało się wczytać mapy. Odśwież stronę.','Unable to load map. Reload the page.')});
+ }
+ chartPanel.ontoggle=toggle;
  return ()=>pts.abort();
 }

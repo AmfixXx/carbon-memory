@@ -1,7 +1,7 @@
 import {connectionDates} from './joins.js?v=7';
-import {mountInk} from './ink.js?v=7';
+import {mountInk} from './ink.js?v=9';
 import {indexed} from './locator.js?v=4';
-import {mountCoverage, mountScans, mountTime, publications, historyPanel} from './evidence.js?v=7';
+import {mountCoverage, mountScans, mountTime, publications, historyPanel} from './evidence.js?v=9';
 const FIRST='2023-01-01', LAST='2026-12-29';
 function validDate(value){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||value<FIRST||value>LAST)return LAST;
@@ -53,10 +53,10 @@ function csv(name,rows){
 export function mountAtlas(root,{cards,events,en,languageLink}){
  root.removeAttribute('aria-live');
  const t=(a,b)=>en?b:a;
- const views={model:t('Bryła i powierzchnie','Model & surfaces'),point:'XYZ → TIFF',ink:t('Atrament','Ink map'),gaps:t('Luki w pokryciu','Coverage gaps'),time:t('Oś czasu','Timeline'),scans:t('Historia TK','Scan history'),joins:t('Fragmenty','Fragments')};
+ const views={model:t('Bryła i powierzchnie','Model & surfaces'),point:'XYZ → TIFF',ink:t('Atrament','Ink map'),gaps:CMGuide.t('plan'),time:t('Oś czasu','Timeline'),scans:t('Historia TK','Scan history'),joins:t('Fragmenty','Fragments')};
  const [,key,id,chosen,detail='']=location.hash.split('/');
  const view=Object.hasOwn(views,key)?key:'model';
- const initial={point:'PHerc1667',ink:'PHerc0172',gaps:'PHerc1667',scans:'PHerc1667',model:'PHerc1667'};
+ const initial={point:'PHerc1667',ink:'PHerc0172',gaps:'PHerc0211',scans:'PHerc1667',model:'PHerc1667'};
  const allowAll=['time','joins'].includes(view);
  const card=cards.find(d=>d.id===id)||(allowAll?null:cards.find(d=>d.id===initial[view]));
  const invalid=view==='point'&&((id&&card?.id!==id)||(chosen&&chosen!==LAST)||(detail&&!/^[a-zA-Z0-9._~-]{1,125}$/.test(detail))||location.hash.split('/').length>5);
@@ -82,8 +82,8 @@ export function mountAtlas(root,{cards,events,en,languageLink}){
  <div class="ax-object"><label for="ax-item">${t('Obiekt','Object')}</label>
  <select id="ax-item">${allowAll?'<option value="all">'+t('Wszystkie obiekty','All objects')+'</option>':''}${cards.filter(d=>view!=='point'||indexed(d.id)||d===card).map(d=>'<option value="'+d.id+'" '+(d===card?'selected':'')+'>'+esc(d.label+(d.alias?' · '+d.alias:''))+'</option>').join('')}</select>
  ${card?'<a class="btn" href="#obiekt/'+dId+'">'+t('Karta','Record')+' ↗</a>':''}</div></div>
- <button class="cm-view" aria-controls="ax-nav" aria-expanded="false"><span>${p('Widok','View','Vista','Vue','Ansicht','Προβολή')}</span><strong>${views[view]}</strong></button>
- <nav id="ax-nav" class="ax-nav" aria-label="Atlas">${Object.entries(views).map(([k,v])=>'<a '+(k===view?'class="on" aria-current="page"':'')+' data-go="'+k+'" href="'+go(k)+'">'+v+'</a>').join('')}<a class="ax-prizes" href="#nagrody/${card?.id||'all'}">${CMPrizes.label}</a></nav>
+ <button class="cm-view" aria-controls="ax-nav" aria-expanded="false"><span>${CMGuide.t('nextView')}</span><strong>${views[view]}</strong></button>
+ <nav id="ax-nav" class="ax-nav" aria-label="Atlas">${Object.entries(views).map(([k,v])=>'<a '+(k===view?'class="on" aria-current="page"':'')+' data-go="'+k+'" href="'+go(k)+'"><b>'+v+'</b><span>'+CMGuide.t(k==='gaps'?'start':k+'Help')+'</span></a>').join('')}<a class="ax-prizes" href="#nagrody/${card?.id||'all'}">${CMPrizes.label}</a></nav>
  <div class="ax-when" hidden>
  <div class="ax-date"><button data-shift="-1" aria-label="${t('Poprzednia data','Previous date')}">‹</button><input id="ax-cal" type="date" min="${FIRST}" max="${LAST}" value="${date}" aria-label="${t('Stan na dzień','As of')}"><button data-shift="1" aria-label="${t('Następna data','Next date')}">›</button></div>
  <div class="ax-slide"><input id="ax-range" type="range" min="0" max="${Math.max(1,steps.length-1)}" step="1" aria-label="${t('Oś czasu','Timeline')}"><div class="ax-marks" aria-hidden="true"></div></div>
@@ -116,7 +116,7 @@ export function mountAtlas(root,{cards,events,en,languageLink}){
   const beforeFirst=i<0;
   const offset=beforeFirst&&steps.length?1:0;
   range.max=Math.max(1,steps.length-1+offset);
-  $('.ax-when').hidden=view==='point'||(!hasHistory&&boundary);
+  $('.ax-when').hidden=view==='point'||(view==='gaps'&&boundary)||(!hasHistory&&boundary);
   $('.ax-slide').hidden=!available;
   range.disabled=!available;
   range.value=Math.max(0,i+offset);
@@ -162,7 +162,7 @@ export function mountAtlas(root,{cards,events,en,languageLink}){
     a.textContent=t('Historia TK','Scan history')+' →';status.append(a);
    }
   }
-  status.hidden=!status.childNodes.length;
+  status.hidden=!status.childNodes.length||(view==='gaps'&&boundary);
  }
  async function redraw(){
   const version=++count;if(typeof cleanup==='function')cleanup();cleanup=null;body.replaceChildren();
